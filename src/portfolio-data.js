@@ -14,6 +14,15 @@ export const PANELS = Object.freeze({
 // GitHub account and each repository's public README. No API call is needed
 // when a visitor loads the static site.
 export const PROJECTS = Object.freeze([
+  // Internal project: it has no public repository, so it carries a `note`
+  // instead of a `repository`/`url` pair and renders without a link.
+  Object.freeze({
+    title: "VM Center Inventory",
+    focus: "vm-center",
+    note: "Built for the VM Center of Chamran University · no public repository",
+    description: "A role-based web inventory for the VM Center of Chamran University. It tracks the center's virtual machines — name, power state, DNS name, IP address, ESXi host, vCenter, usage, OS, sensitivity level, and support details — from the center's Excel workbooks. Readers can search, filter, inspect, and export the shared inventory; editors can update records and import workbooks, with role checks enforced on the server. Persian text is supported.",
+    technologies: ["React", "TypeScript", "Express", "SQLite", "Excel import/export"],
+  }),
   Object.freeze({
     title: "Error Graph",
     repository: "Error-Graph",

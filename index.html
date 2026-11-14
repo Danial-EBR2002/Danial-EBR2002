@@ -36,7 +36,7 @@
         <div class="hero-copy">
           <p class="eyebrow"><span class="status-led" aria-hidden="true"></span> PLAYER PROFILE <span class="eyebrow-divider">/</span> SYSTEM ONLINE</p>
           <h1 id="hero-title">Danial Ebrazeh<span class="hero-title-role">Chief Software &amp; Information Officer (CSIO) at MOBIC</span></h1>
-          <p class="hero-summary">Backend-focused software engineer and Computer Engineering undergraduate working across software leadership, enterprise systems, and intelligent technologies.</p>
+          <p class="hero-summary">Backend-focused software engineer and Computer Engineering undergraduate working across software architecture, enterprise systems, emerging technologies, and interdisciplinary research in NLP and Software-Defined Networking.</p>
           <div class="hero-actions">
             <a class="button button-primary" href="#command-deck">Enter the world <span aria-hidden="true">↘</span></a>
             <a class="button button-secondary" href="#professional-archive">View complete profile</a>
@@ -46,7 +46,7 @@
           <div class="hero-fact"><span>ROLE</span><strong>CSIO at MOBIC</strong></div>
           <div class="hero-fact"><span>ENGINEERING</span><strong>Backend-focused full-stack</strong></div>
           <div class="hero-fact"><span>EDUCATION</span><strong>Computer Engineering undergraduate</strong></div>
-          <div class="hero-fact"><span>RESEARCH</span><strong>NLP · Intelligent networks</strong></div>
+          <div class="hero-fact"><span>RESEARCH</span><strong>NLP · SDN</strong></div>
         </div>
       </section>
 
@@ -70,7 +70,7 @@
                 <span class="screen-resolution">640 × 400 PX</span>
               </div>
               <div class="canvas-frame">
-                <canvas id="game-canvas" width="640" height="400" tabindex="0" aria-label="Top-down pixel-art engineering office. Focus here and use WASD or arrow keys to move; press E or Enter near a terminal to open it." aria-describedby="controls-help">
+                <canvas id="game-canvas" width="640" height="400" tabindex="0" aria-label="Top-down pixel-art engineering office with six walled rooms joined by a corridor. Focus here and use WASD or arrow keys to move; walk up to a highlighted object and press E or Enter to open it." aria-describedby="controls-help">
                   An interactive pixel-art office map. Use Quick Navigation below to reach every portfolio section without the game.
                 </canvas>
                 <div class="interaction-prompt" id="interaction-prompt" hidden aria-hidden="true"></div>
@@ -95,12 +95,14 @@
                 <span class="mini-label">OFFICE DIRECTORY</span>
                 <span class="map-coordinate" aria-hidden="true">MAP 01</span>
               </div>
-              <p class="sidebar-copy">Walk up to a workstation and press <kbd>E</kbd>, or open any station directly.</p>
+              <p class="sidebar-copy">Walk through the doors, step up to a highlighted object and press <kbd>E</kbd> (or click it), or open any station directly.</p>
               <ul class="station-list">
-                <li><span class="station-marker marker-purple" aria-hidden="true"></span><button type="button" data-open-panel="command-center">CSIO Office <span>01</span></button></li>
+                <li><span class="station-marker marker-purple" aria-hidden="true"></span><button type="button" data-open-panel="command-center">CSIO Desk <span>01</span></button></li>
                 <li><span class="station-marker marker-cyan" aria-hidden="true"></span><button type="button" data-open-panel="tech-inventory">Developer Workstation <span>02</span></button></li>
-                <li><span class="station-marker marker-green" aria-hidden="true"></span><button type="button" data-open-panel="server-room">Server Room <span>03</span></button></li>
-                <li><span class="station-marker marker-gold" aria-hidden="true"></span><button type="button" data-open-panel="research-lab">Research Lab <span>04</span></button></li>
+                <li><span class="station-marker marker-green" aria-hidden="true"></span><button type="button" data-open-panel="server-room">Server Racks <span>03</span></button></li>
+                <li><span class="station-marker marker-gold" aria-hidden="true"></span><button type="button" data-open-panel="research-lab" data-focus="nlp">Corpus Linguistics Bench <span>04</span></button></li>
+                <li><span class="station-marker marker-cyan" aria-hidden="true"></span><button type="button" data-open-panel="research-lab" data-focus="sdn">SDN Network Board <span>04</span></button></li>
+                <li><span class="station-marker marker-green" aria-hidden="true"></span><button type="button" data-open-panel="quest-log" data-focus="vm-center">VM Center Inventory <span>05</span></button></li>
                 <li><span class="station-marker marker-purple" aria-hidden="true"></span><button type="button" data-open-panel="quest-log">Project Terminal <span>05</span></button></li>
                 <li><span class="station-marker marker-cyan" aria-hidden="true"></span><button type="button" data-open-panel="communication-terminal">Communication Terminal <span>06</span></button></li>
               </ul>
@@ -124,8 +126,8 @@
             <button class="quick-tile" type="button" data-open-panel="command-center"><span class="quick-index">01</span><span class="quick-title">Command Center</span><span class="quick-description">CSIO leadership &amp; strategy</span><span class="quick-arrow" aria-hidden="true">↗</span></button>
             <button class="quick-tile" type="button" data-open-panel="tech-inventory"><span class="quick-index">02</span><span class="quick-title">Tech Inventory</span><span class="quick-description">Skills, tools &amp; domains</span><span class="quick-arrow" aria-hidden="true">↗</span></button>
             <button class="quick-tile" type="button" data-open-panel="server-room"><span class="quick-index">03</span><span class="quick-title">Server Room</span><span class="quick-description">Backend &amp; systems engineering</span><span class="quick-arrow" aria-hidden="true">↗</span></button>
-            <button class="quick-tile" type="button" data-open-panel="research-lab"><span class="quick-index">04</span><span class="quick-title">Research Lab</span><span class="quick-description">NLP &amp; intelligent networks</span><span class="quick-arrow" aria-hidden="true">↗</span></button>
-            <button class="quick-tile" type="button" data-open-panel="quest-log"><span class="quick-index">05</span><span class="quick-title">Quest Log</span><span class="quick-description">Public GitHub projects</span><span class="quick-arrow" aria-hidden="true">↗</span></button>
+            <button class="quick-tile" type="button" data-open-panel="research-lab"><span class="quick-index">04</span><span class="quick-title">Research Lab</span><span class="quick-description">NLP, corpus linguistics &amp; SDN</span><span class="quick-arrow" aria-hidden="true">↗</span></button>
+            <button class="quick-tile" type="button" data-open-panel="quest-log"><span class="quick-index">05</span><span class="quick-title">Quest Log</span><span class="quick-description">Selected projects</span><span class="quick-arrow" aria-hidden="true">↗</span></button>
             <button class="quick-tile" type="button" data-open-panel="communication-terminal"><span class="quick-index">06</span><span class="quick-title">Communication Terminal</span><span class="quick-description">Email &amp; GitHub</span><span class="quick-arrow" aria-hidden="true">↗</span></button>
           </div>
         </div>
@@ -146,9 +148,9 @@
             <div class="archive-panel__body">
               <p class="profile-name">Danial Ebrazeh</p>
               <p class="profile-role">Chief Software &amp; Information Officer (CSIO) at MOBIC</p>
-              <p>I am a Computer Engineering undergraduate and backend-focused full-stack software engineer with interests spanning enterprise software, databases, intelligent systems, embedded systems, and IoT.</p>
+              <p>I am a Computer Engineering undergraduate and backend-focused full-stack software engineer with interests spanning software architecture, enterprise systems, databases, emerging technologies, embedded systems, IoT, and interdisciplinary research in NLP and Software-Defined Networking (SDN).</p>
               <p>As CSIO at MOBIC, my professional focus connects software engineering leadership and information technology with architecture, technical coordination, and the planning and delivery of technology solutions.</p>
-              <ul class="fact-list"><li><span>Education</span><strong>Computer Engineering undergraduate</strong></li><li><span>Engineering focus</span><strong>Backend-focused full-stack development</strong></li><li><span>Domains</span><strong>Software, IT, enterprise systems, intelligent systems</strong></li></ul>
+              <ul class="fact-list"><li><span>Education</span><strong>Computer Engineering undergraduate</strong></li><li><span>Engineering focus</span><strong>Backend-focused full-stack development</strong></li><li><span>Domains</span><strong>Software, IT, enterprise systems, NLP, SDN</strong></li></ul>
             </div>
           </section>
 
@@ -184,7 +186,7 @@
           <section class="archive-panel archive-projects" id="quest-log" aria-labelledby="projects-heading">
             <header class="archive-panel-heading"><span class="archive-file">FILE 05 / PUBLIC REPOSITORIES</span><h2 id="projects-heading">Quest Log</h2></header>
             <div class="archive-panel__body">
-              <p>Selected public repositories from <a class="inline-link" data-profile-url href="https://github.com/Danial-EBR2002" target="_blank" rel="noopener noreferrer">github.com/Danial-EBR2002</a>. Descriptions are based on each repository’s published information.</p>
+              <p>Selected projects, mostly public repositories from <a class="inline-link" data-profile-url href="https://github.com/Danial-EBR2002" target="_blank" rel="noopener noreferrer">github.com/Danial-EBR2002</a>. Descriptions are based on each repository’s published information; the VM Center project is an internal university tool without a public repository.</p>
               <div class="project-grid" id="project-grid" aria-live="polite"></div>
               <noscript><p>JavaScript is disabled. Browse the public repositories on the <a class="inline-link" href="https://github.com/Danial-EBR2002">GitHub profile</a>.</p></noscript>
             </div>
@@ -193,8 +195,13 @@
           <section class="archive-panel" id="research-lab" aria-labelledby="research-heading">
             <header class="archive-panel-heading"><span class="archive-file">FILE 04 / RESEARCH</span><h2 id="research-heading">Research Lab</h2></header>
             <div class="archive-panel__body">
-              <div class="research-entry"><span class="research-status">NLP RESEARCH</span><p class="research-title">The impact of linguistic data and corpus-based tools on teaching lexically ambiguous words to non-Persian speakers.</p><p>Research interest at the intersection of natural language processing, corpus-based tools, and language learning.</p></div>
-              <div class="research-entry"><span class="research-status is-ongoing">ONGOING</span><h3>Intelligent Networks</h3><p>An ongoing research project related to intelligent networks. Further technical details are not disclosed here.</p></div>
+              <p class="research-intro">I’m a Computer Engineering undergraduate and backend-focused full-stack software engineer, currently serving as Chief Software &amp; Information Officer (CSIO) at MOBIC. My interests span software architecture, enterprise systems, emerging technologies, and interdisciplinary research.</p>
+              <p>My academic background includes co-authoring research in Natural Language Processing (NLP) and corpus linguistics, focusing on lexical ambiguity in Persian and the role of linguistic data in supporting language education for non-native speakers. Alongside this work, I am pursuing ongoing research in Software-Defined Networking (SDN).</p>
+              <p>I aim to bridge software engineering, scientific research, and technology leadership to create meaningful, reliable, and forward-looking solutions.</p>
+              <h3 class="research-group" data-focus="nlp">Natural Language Processing &amp; Corpus Linguistics</h3>
+              <div class="research-entry"><span class="research-status">NLP RESEARCH</span><p class="research-title">The Impact of Linguistic Data and Corpus Tools on Teaching Lexically Ambiguous Words to Non-Persian Speakers</p><p>Co-authored an interdisciplinary research study exploring lexical ambiguity in the Persian language and the role of corpus-based linguistic resources in supporting Persian language education for non-native speakers.</p><p>The research connects computational approaches to linguistic data with corpus linguistics, lexical semantics, and language education, contributing structured linguistic resources for further academic and practical applications.</p><p class="research-areas"><strong>Research areas:</strong> Natural Language Processing (NLP), Corpus Linguistics, Lexical Ambiguity, Computational Linguistics.</p></div>
+              <h3 class="research-group" data-focus="sdn">Software-Defined Networking (SDN)</h3>
+              <div class="research-entry"><span class="research-status is-ongoing">ONGOING</span><p class="research-title">Ongoing Research</p><p>Currently conducting academic research in Software-Defined Networking (SDN).</p><p><em>Research details remain confidential.</em></p></div>
             </div>
           </section>
 

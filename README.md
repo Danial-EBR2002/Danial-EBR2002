@@ -23,7 +23,7 @@
 
 - 🧭 **Leadership** — architecture, technical planning, delivery workflows, and aligning engineering with business requirements
 - ⚙️ **Engineering** — API-driven, database-backed applications with FastAPI and ASP.NET Core
-- 🧠 **Research** — NLP and corpus-based language tools; intelligent networks (ongoing)
+- 🧠 **Research** — NLP and corpus-based language tools; Software-Defined Networking (ongoing)
 - 🔌 **Hardware** — STM32, Arduino, ATmega, ARM-based systems, and sensor integration
 
 ---
@@ -59,6 +59,16 @@
 ### `02 / QUEST LOG — SELECTED BUILDS`
 
 <table>
+  <tr>
+    <td colspan="2" valign="top">
+      <b>🖥️ VM Center Inventory</b> — built for the VM Center of Chamran University<br />
+      Role-based web inventory of the center's virtual machines (power state, DNS, IP, ESXi host, vCenter, OS, sensitivity level), imported from Excel workbooks. Readers search, filter, and export; editors update records and import workbooks, with roles enforced server-side. Persian text supported. Internal tool — no public repository.<br /><br />
+      <img src="https://img.shields.io/badge/React-61DAFB?style=flat-square&logo=react&logoColor=black" alt="React" />
+      <img src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript" />
+      <img src="https://img.shields.io/badge/Express-000000?style=flat-square&logo=express&logoColor=white" alt="Express" />
+      <img src="https://img.shields.io/badge/SQLite-003B57?style=flat-square&logo=sqlite&logoColor=white" alt="SQLite" />
+    </td>
+  </tr>
   <tr>
     <td width="50%" valign="top">
       <a href="https://github.com/Danial-EBR2002/Error-Graph"><b>🕸️ Error Graph</b></a><br />
@@ -98,7 +108,7 @@
 ### `03 / RESEARCH LOG`
 
 - 📚 *“The impact of linguistic data and corpus-based tools on teaching lexically ambiguous words to non-Persian speakers.”*
-- 🌐 Ongoing research related to intelligent networks.
+- 🌐 Ongoing research in Software-Defined Networking (SDN); details are confidential.
 
 ---
 

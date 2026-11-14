@@ -1,5 +1,5 @@
 import { GITHUB_PROFILE, PANELS, PROJECTS } from "./portfolio-data.js";
-import { INTERACTABLES } from "./world.js";
+import { PANEL_IDS } from "./world.js";
 
 function makeElement(tag, className, textContent) {
   const element = document.createElement(tag);
@@ -13,6 +13,7 @@ function renderProjectCards(container) {
   const fragment = document.createDocumentFragment();
   for (const project of PROJECTS) {
     const card = makeElement("article", "project-card");
+    if (project.focus) card.dataset.focus = project.focus;
     const title = makeElement("h3", "", project.title);
     const description = makeElement("p", "", project.description);
     const tags = makeElement("div", "project-tags");
@@ -20,11 +21,16 @@ function renderProjectCards(container) {
     for (const technology of project.technologies) {
       tags.append(makeElement("span", "project-tag", technology));
     }
-    const link = makeElement("a", "project-link", `Open ${project.repository} repository ↗`);
-    link.href = project.url;
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
-    card.append(title, description, tags, link);
+    card.append(title, description, tags);
+    if (project.url) {
+      const link = makeElement("a", "project-link", `Open ${project.repository} repository ↗`);
+      link.href = project.url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      card.append(link);
+    } else if (project.note) {
+      card.append(makeElement("p", "project-note", project.note));
+    }
     fragment.append(card);
   }
   container.replaceChildren(fragment);
@@ -54,7 +60,7 @@ export function createPortfolioUI(onModeChange = () => {}) {
   const prompt = document.getElementById("interaction-prompt");
   let lastTrigger = null;
   let activeMode = "explore";
-  let nearbyId = null;
+  let nearbyStation = null;
   const visited = new Set();
   const progressCount = document.getElementById("file-progress-count");
   const progressBar = document.getElementById("file-progress-bar");
@@ -86,9 +92,9 @@ export function createPortfolioUI(onModeChange = () => {}) {
   }
 
   function markVisited(id) {
-    if (!INTERACTABLES.some((station) => station.id === id) || visited.has(id)) return;
+    if (!PANEL_IDS.includes(id) || visited.has(id)) return;
     visited.add(id);
-    const total = INTERACTABLES.length;
+    const total = PANEL_IDS.length;
     for (const button of document.querySelectorAll(`.station-list [data-open-panel="${id}"]`)) {
       button.closest("li")?.classList.add("is-visited");
     }
@@ -96,11 +102,21 @@ export function createPortfolioUI(onModeChange = () => {}) {
     if (progressBar) progressBar.style.width = `${Math.round((visited.size / total) * 100)}%`;
     progressTrack?.setAttribute("aria-valuenow", String(visited.size));
     if (visited.size === total) {
-      setStatus("All six terminals opened. Thanks for exploring the whole office!");
+      setStatus("All six portfolio files opened. Thanks for exploring the whole office!");
     }
   }
 
-  function openPanel(id, trigger = document.activeElement) {
+  // Highlights and scrolls to one topic inside an opened file, e.g. the SDN
+  // board opens Research Lab at the SDN entry instead of at the top.
+  function focusTopic(topic) {
+    if (!topic || !content) return;
+    const target = content.querySelector(`[data-focus="${topic}"]`);
+    if (!target) return;
+    target.classList.add("is-focused");
+    target.scrollIntoView({ block: "start", behavior: "auto" });
+  }
+
+  function openPanel(id, trigger = document.activeElement, topic = "") {
     const panel = PANELS[id];
     const source = panel && document.getElementById(panel.sectionId);
     if (!panel || !source || !dialog || !title || !content) {
@@ -116,27 +132,27 @@ export function createPortfolioUI(onModeChange = () => {}) {
     } else {
       dialog.setAttribute("open", "");
     }
+    focusTopic(topic);
     markVisited(id);
     return true;
   }
 
   function openNearby() {
-    if (!nearbyId) {
-      setStatus("No terminal in range. Move closer to a marked station or use Quick Navigation.");
+    if (!nearbyStation) {
+      setStatus("Nothing to use here. Walk up to a highlighted object or use Quick Navigation.");
       return false;
     }
-    return openPanel(nearbyId);
+    return openPanel(nearbyStation.panel, document.activeElement, nearbyStation.focus);
   }
 
   function setNearby(station) {
-    const id = station?.id ?? null;
-    if (id === nearbyId) return;
-    nearbyId = id;
+    if ((station?.id ?? null) === (nearbyStation?.id ?? null)) return;
+    nearbyStation = station ?? null;
     if (!prompt) return;
     if (station) {
       prompt.textContent = `E / ENTER  ·  ${station.label}`;
       prompt.hidden = false;
-      setStatus(`${station.label} in range. Press E or Enter, or tap Interact.`);
+      setStatus(`${station.label}: press E or Enter, or tap Interact, to open it.`);
     } else {
       prompt.hidden = true;
       if (activeMode === "explore" && !dialog?.open) {
@@ -155,7 +171,7 @@ export function createPortfolioUI(onModeChange = () => {}) {
       return;
     }
     const trigger = event.target.closest("[data-open-panel]");
-    if (trigger) openPanel(trigger.dataset.openPanel, trigger);
+    if (trigger) openPanel(trigger.dataset.openPanel, trigger, trigger.dataset.focus);
   });
   dialog?.addEventListener("click", (event) => {
     if (event.target === dialog) dialog.close();
