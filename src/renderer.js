@@ -1,327 +1,1264 @@
-import { CORRIDOR, DOORS, INTERACTABLES, PANEL_IDS, ROOMS, WALLS, WORLD } from "./world.js";
-import { drawPlayerSprite } from "./sprite.js";
+import {
+  BACK_WALL, CORRIDOR, DOORS, INTERACTABLES, PANEL_IDS, PLAYER_SIZE, ROOMS, SCENERY,
+  SIGN_ADVANCE, SOLID_OBJECTS, WALLS, WALL_HEIGHT, WORLD,
+} from "./world.js";
+import { drawPlayerSprite, drawVisitorSprite } from "./sprite.js";
 
-const COLOR = Object.freeze({
-  floor: "#18233a",
-  floorLight: "#1c2942",
-  floorDark: "#151f33",
-  wall: "#27334d",
-  wallLight: "#3a4968",
-  ink: "#0b111d",
-  purple: "#aa91ff",
-  cyan: "#65e1e3",
-  green: "#9ae7a7",
-  gold: "#f2cc60",
-  white: "#e7edf7",
+// Cyberpunk night palette. Geometry and collision data remain unchanged;
+// neon is painted with integer rectangles, never blur or canvas filters.
+export const PALETTE = Object.freeze({
+  ink: "#080c18",
+  walnutDark: "#101729", walnut: "#1c2940",
+  wood: "#293a54", woodLight: "#445979", woodDark: "#142035",
+  brass: "#45eaf0", brassDark: "#24606e",
+  cream: "#25354e", creamLight: "#d9e9ff", creamShade: "#1d2940", creamDark: "#60799c",
+  coral: "#e950a9", coralDark: "#792754",
+  sage: "#75e9b5", sageDark: "#26634f",
+  gold: "#f5d76e", goldDark: "#8d6c35",
+  teal: "#238799", tealDark: "#164451",
+  plum: "#a58aff", plumDark: "#43245e", navy: "#516cad",
+  leaf: "#3c9f86", leafLight: "#81d6b0", leafDark: "#23504e",
+  terracotta: "#3d345a", terracottaDark: "#231c39",
+  amber: "#47bccc", amberLight: "#91faff", amberDark: "#20576b",
+  skyDeep: "#0c1028", skyMid: "#20163c", skyLight: "#3a2157", skyGlow: "#803762",
+  white: "#f0f8ff", focus: "#49f2ed", focusDim: "#34868e",
+  cyan: "#45f3ff", magenta: "#ff4fc8", violet: "#a58aff",
+  shadow: "rgba(4, 7, 19, .45)", shadowSoft: "rgba(4, 7, 19, .20)",
+  nameTag: "rgba(8, 12, 24, .90)", dust: "rgba(174, 138, 255, ",
 });
+const C = PALETTE;
 
 const ACCENT = Object.freeze({
-  purple: COLOR.purple, cyan: COLOR.cyan, green: COLOR.green, gold: COLOR.gold,
+  purple: C.magenta, cyan: C.cyan, green: C.sage, gold: C.gold,
+});
+
+// Historic material keys remain compatible with the unchanged world data.
+export const FLOOR_STYLES = Object.freeze({
+  walnut: Object.freeze({ base: "#111222", tones: ["#29263c", "#242235", "#302b43"], light: "#443c5a" }),
+  ochre: Object.freeze({ base: "#0c1826", tones: ["#203345", "#1b2e40", "#253b4d"], light: "#38546b" }),
+  umber: Object.freeze({ base: "#101226", tones: ["#252b45", "#20263e", "#2b314e"], light: "#434866" }),
+  honey: Object.freeze({ base: "#181127", tones: ["#332440", "#2c2038", "#3b2948"], light: "#533956" }),
+  cherry: Object.freeze({ base: "#17131e", tones: ["#352a3b", "#2e2534", "#3e3041"], light: "#564152" }),
+  hall: Object.freeze({ base: "#0c1523", tones: ["#19283b", "#172337", "#1f2d42"], light: "#30465c" }),
+  tile: Object.freeze({ grout: "#0a1922", cream: "#22353e", creamShade: "#2f4a56", green: "#1b353b", greenDark: "#152c34" }),
+});
+
+export const RUG_PALETTES = Object.freeze({
+  coral: Object.freeze({ border: "#25142d", base: "#42213f", stripe: "#e950a9", field: "#241d34", accent: "#ec91d8" }),
+  teal: Object.freeze({ border: "#102d3c", base: "#1c4350", stripe: "#45d7e9", field: "#172d3c", accent: "#9ff3ee" }),
+  gold: Object.freeze({ border: "#342b29", base: "#4a3c38", stripe: "#cfb96a", field: "#2a2833", accent: "#edda98" }),
+  sage: Object.freeze({ border: "#123039", base: "#22464c", stripe: "#68c9b8", field: "#192e3a", accent: "#9cebd1" }),
+  runner: Object.freeze({ border: "#101a2e", base: "#25364c", stripe: "#2d6377", field: "#142033", accent: "#45f3ff" }),
+  weave: Object.freeze({ border: "#291d3d", base: "#3e2e55", stripe: "#a58aff", field: "#231e38", accent: "#ee8bdb" }),
+});
+
+const BOOKS = Object.freeze({
+  warm: [C.coral, C.plum, C.gold, C.creamLight, C.teal, C.sage],
+  cool: [C.teal, C.navy, C.sage, C.plum, C.creamLight, C.coral],
+  low: [C.gold, C.sage, C.coral, C.navy, C.creamLight],
+});
+
+const CURTAINS = Object.freeze({
+  coral: Object.freeze({ main: C.coral, fold: C.coralDark }),
+  teal: Object.freeze({ main: C.teal, fold: C.tealDark }),
+  gold: Object.freeze({ main: C.gold, fold: C.goldDark }),
 });
 
 function rect(ctx, x, y, width, height, fill) {
+  const w = Math.round(width);
+  const h = Math.round(height);
+  if (w <= 0 || h <= 0) return;
   ctx.fillStyle = fill;
-  ctx.fillRect(Math.round(x), Math.round(y), Math.round(width), Math.round(height));
+  ctx.fillRect(Math.round(x), Math.round(y), w, h);
 }
 
-function outline(ctx, x, y, width, height, color, lineWidth = 2) {
-  ctx.strokeStyle = color;
-  ctx.lineWidth = lineWidth;
-  ctx.strokeRect(x + lineWidth / 2, y + lineWidth / 2, width - lineWidth, height - lineWidth);
+function px(ctx, x, y, fill) {
+  rect(ctx, x, y, 1, 1, fill);
 }
 
-function text(ctx, value, x, y, color = COLOR.white, size = 8) {
+function frame(ctx, x, y, width, height, fill) {
+  rect(ctx, x, y, width, 1, fill);
+  rect(ctx, x, y + height - 1, width, 1, fill);
+  rect(ctx, x, y + 1, 1, height - 2, fill);
+  rect(ctx, x + width - 1, y + 1, 1, height - 2, fill);
+}
+
+// Deterministic integer noise: art never uses Math.random.
+function hash(a, b = 0) {
+  let value = (Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263)) | 0;
+  value = Math.imul(value ^ (value >>> 13), 1274126177);
+  return (value ^ (value >>> 16)) >>> 0;
+}
+
+function text(ctx, value, x, y, color = C.white, size = 8) {
   ctx.fillStyle = color;
   ctx.font = `700 ${size}px monospace`;
   ctx.textBaseline = "top";
   ctx.fillText(value, x, y);
 }
 
-function drawFloor(ctx) {
-  rect(ctx, 0, 0, WORLD.width, WORLD.height, COLOR.floorDark);
-  for (let y = 16; y < WORLD.height - 16; y += 32) {
-    for (let x = 16; x < WORLD.width - 16; x += 32) {
-      rect(ctx, x + 1, y + 1, 30, 30, ((x / 32 + y / 32) % 2 === 0) ? COLOR.floor : COLOR.floorLight);
-      rect(ctx, x + 2, y + 2, 1, 1, "#283650");
+// Filled ellipse built from one-pixel rows.
+function blob(ctx, cx, cy, rx, ry, fill) {
+  for (let dy = -ry; dy <= ry; dy += 1) {
+    const half = Math.round(rx * Math.sqrt(Math.max(0, 1 - (dy / (ry + 0.5)) ** 2)));
+    rect(ctx, cx - half, cy + dy, half * 2 + 1, 1, fill);
+  }
+}
+
+// A diamond whose horizontal radius is `squash` times its vertical one.
+function diamond(ctx, cx, cy, radius, fill, squash = 1) {
+  for (let dy = -radius; dy <= radius; dy += 1) {
+    const half = (radius - Math.abs(dy)) * squash;
+    rect(ctx, cx - half, cy + dy, half * 2 + 1, 1, fill);
+  }
+}
+
+function shadow(ctx, x, baseY, width) {
+  rect(ctx, x + 2, baseY, width, 3, C.shadow);
+  rect(ctx, x + 4, baseY + 3, width - 4, 1, C.shadowSoft);
+}
+
+// ---- 3x5 bitmap font (room signs and plates) -----------------------------
+
+const GLYPHS = Object.freeze({
+  A: "010101111101101", B: "110101110101110", C: "011100100100011", D: "110101101101110",
+  E: "111100110100111", F: "111100110100100", G: "011100101101011", H: "101101111101101",
+  I: "111010010010111", J: "001001001101010", K: "101101110101101", L: "100100100100111",
+  M: "101111111101101", N: "111101101101101", O: "010101101101010", P: "110101110100100",
+  Q: "010101101110011", R: "110101110101101", S: "011100010001110", T: "111010010010010",
+  U: "101101101101111", V: "101101101101010", W: "101101111111101", X: "101101010101101",
+  Y: "101101010010010", Z: "111001010100111", "/": "001001010100100", "-": "000000111000000",
+});
+
+function glyphs(ctx, value, x, y, fill) {
+  let cursor = x;
+  for (const letter of value) {
+    const rows = GLYPHS[letter];
+    if (rows) {
+      for (let row = 0; row < 5; row += 1) {
+        for (let column = 0; column < 3; column += 1) {
+          if (rows[row * 3 + column] === "1") px(ctx, cursor + column, y + row, fill);
+        }
+      }
+    }
+    cursor += SIGN_ADVANCE;
+  }
+}
+
+// ---- floors ---------------------------------------------------------------
+
+function drawDeck(ctx, x, y, width, height, style) {
+  rect(ctx, x, y, width, height, style.base);
+  for (let row = 0; row < height; row += 16) {
+    for (let column = 0; column < width; column += 32) {
+      const w = Math.min(31, width - column);
+      const h = Math.min(15, height - row);
+      const left = x + column;
+      const top = y + row;
+      rect(ctx, left, top, w, h, style.tones[hash(column + x, row + y) % style.tones.length]);
+      rect(ctx, left + 1, top, w - 2, 1, style.light);
+      if (w >= 10 && h >= 7) {
+        px(ctx, left + 3, top + 3, style.light);
+        px(ctx, left + w - 4, top + h - 3, style.base);
+        if (hash(column, row) % 4 === 0) rect(ctx, left + 7, top + h - 4, w - 14, 1, style.light);
+      }
     }
   }
-  // The corridor is a darker service lane with a guide line down the middle.
-  rect(ctx, CORRIDOR.x, CORRIDOR.y, CORRIDOR.width, CORRIDOR.height, "#131c2f");
-  rect(ctx, CORRIDOR.x, CORRIDOR.y + 4, CORRIDOR.width, 1, "#1d2a44");
-  rect(ctx, CORRIDOR.x, CORRIDOR.y + CORRIDOR.height - 5, CORRIDOR.width, 1, "#1d2a44");
-  for (let x = CORRIDOR.x + 8; x < CORRIDOR.x + CORRIDOR.width - 16; x += 24) {
-    rect(ctx, x, CORRIDOR.y + CORRIDOR.height / 2 - 1, 12, 2, "#2a3a5a");
+}
+
+function drawTiles(ctx, x, y, width, height, style) {
+  rect(ctx, x, y, width, height, style.grout);
+  for (let ty = 0; ty < height; ty += 16) {
+    for (let tx = 0; tx < width; tx += 16) {
+      const border = tx < 16 || ty < 16 || tx + 16 >= width || ty + 16 >= height;
+      const green = border || (tx / 16 + ty / 16) % 2 === 0;
+      const tileW = Math.min(15, width - tx);
+      const tileH = Math.min(15, height - ty);
+      rect(ctx, x + tx, y + ty, tileW, tileH, green ? (border ? style.greenDark : style.green) : style.cream);
+      rect(ctx, x + tx, y + ty, tileW, 1, green ? "#365c65" : "#486779");
+      if (!green) rect(ctx, x + tx + 7, y + ty + 8, 2, 1, style.creamShade);
+      if (green && !border) px(ctx, x + tx + 7, y + ty + 7, "#5d9995");
+    }
   }
-  for (const room of ROOMS) rect(ctx, room.x, room.y, room.width, room.height, "rgba(11, 17, 29, .17)");
+}
+
+function drawFloors(ctx) {
+  for (const room of ROOMS) {
+    const style = FLOOR_STYLES[room.floor];
+    if (room.floor === "tile") drawTiles(ctx, room.x, room.y, room.width, room.height, style);
+    else drawDeck(ctx, room.x, room.y, room.width, room.height, style);
+  }
+  drawDeck(ctx, CORRIDOR.x, CORRIDOR.y, CORRIDOR.width, CORRIDOR.height, FLOOR_STYLES.hall);
+}
+
+function drawRug(ctx, item) {
+  const { x, y, width: w, height: h } = item;
+  if (item.variant === "antistatic") {
+    rect(ctx, x, y, w, h, C.walnutDark);
+    rect(ctx, x + 2, y + 2, w - 4, h - 4, C.tealDark);
+    for (let step = 0; step < w; step += 8) {
+      rect(ctx, x + step, y, 4, 2, C.gold);
+      rect(ctx, x + step + 4, y + h - 2, 4, 2, C.gold);
+    }
+    return;
+  }
+  if (item.variant === "cables") {
+    [C.coral, C.gold, C.sage].forEach((color, row) => rect(ctx, x, y + row * 2, w, 2, color));
+    for (let step = 12; step < w; step += 22) rect(ctx, x + step, y - 1, 3, 8, C.walnutDark);
+    return;
+  }
+  const palette = RUG_PALETTES[item.variant] ?? RUG_PALETTES.coral;
+  rect(ctx, x, y, w, h, palette.border);
+  rect(ctx, x + 1, y + 1, w - 2, h - 2, palette.base);
+  frame(ctx, x + 3, y + 3, w - 6, h - 6, palette.stripe);
+  rect(ctx, x + 4, y + 4, w - 8, h - 8, palette.field);
+  if (item.variant === "runner") {
+    rect(ctx, x + 6, y + 7, w - 12, 1, palette.stripe);
+    for (let step = 10; step < w - 8; step += 28) {
+      rect(ctx, x + step, y + 6, 3, 3, palette.accent);
+      px(ctx, x + step + 3, y + 7, palette.accent);
+    }
+  } else {
+    for (let row = 8; row < h - 6; row += 8) rect(ctx, x + 6, y + row, w - 12, 1, palette.base);
+    const cx = x + Math.floor(w / 2);
+    const cy = y + Math.floor(h / 2);
+    const radius = Math.max(3, Math.min(10, Math.floor(h / 4)));
+    diamond(ctx, cx, cy, radius, palette.stripe, 2);
+    diamond(ctx, cx, cy, radius - 2, palette.field, 2);
+    diamond(ctx, cx, cy, 2, palette.accent, 2);
+    for (const left of [x + 8, x + w - 13]) rect(ctx, left, y + 7, 5, 2, palette.accent);
+  }
+}
+
+// Recessed light rails and workstation spill are floor art, not colliders.
+function drawNeonRails(ctx, time) {
+  for (const room of ROOMS) {
+    const color = ACCENT[room.accent];
+    const y = room.y + room.height - 5;
+    rect(ctx, room.x + 4, y - 2, room.width - 8, 5, `${color}12`);
+    rect(ctx, room.x + 5, y, room.width - 10, 1, color);
+    for (const x of [room.x + 5, room.x + room.width - 6]) rect(ctx, x, y - 9, 1, 9, color);
+    const packet = Math.floor(time / 160) % Math.max(1, room.width - 20);
+    rect(ctx, room.x + 8 + packet, y, 5, 1, C.white);
+  }
+  for (const solid of SOLID_OBJECTS) {
+    const station = INTERACTABLES.find((item) => item.id === solid.id);
+    const color = ACCENT[station.accent];
+    rect(ctx, solid.x + 3, solid.y + solid.height, solid.width - 6, 5, `${color}16`);
+    rect(ctx, solid.x + 5, solid.y + solid.height, solid.width - 10, 1, `${color}70`);
+  }
+}
+
+// Cyan pools under fixtures and window shafts with floating particles.
+
+function drawLampPools(ctx, time) {
+  const level = Math.floor(time / 600) % 2;
+  for (const item of SCENERY) {
+    if (item.kind !== "lamp" && !(item.kind === "table" && item.variant === "lamp")) continue;
+    const cx = item.solid.x + Math.floor(item.solid.width / 2);
+    const cy = item.solid.y + 1;
+    blob(ctx, cx, cy, 18, 8, `rgba(69, 243, 255, ${level ? ".08" : ".10"})`);
+    blob(ctx, cx, cy, 11, 5, `rgba(105, 225, 255, ${level ? ".10" : ".12"})`);
+  }
+}
+
+function drawLight(ctx, item, time) {
+  const { x, y, width: w, height: h } = item;
+  for (let row = 0; row < h; row += 2) {
+    const shift = Math.floor(row * 0.5);
+    rect(ctx, x + shift, y + row, w - 8, 2, "rgba(69, 243, 255, .15)");
+    rect(ctx, x + shift + Math.floor((w - 8) / 2), y + row, 1, 2, "rgba(40, 89, 140, .10)");
+  }
+  rect(ctx, x + 4, y + Math.floor(h / 2), w - 8, 1, "rgba(40, 89, 140, .10)");
+  for (let mote = 0; mote < 3; mote += 1) {
+    const dx = (hash(mote, x) + Math.floor(time / 90)) % (w - 8);
+    const dy = (hash(mote, y) + Math.floor(time / 260)) % h;
+    px(ctx, x + dx + Math.floor(dy * 0.5), y + dy, "rgba(145, 250, 255, .75)");
+  }
+}
+
+// ---- walls ----------------------------------------------------------------
+
+const CAP = 4;
+
+function drawCap(ctx, wall) {
+  const { x, y, width: w, height: h } = wall;
+  rect(ctx, x, y, w, h, "#25354a");
+  if (w <= h) {
+    rect(ctx, x, y, 2, h, C.woodLight);
+    rect(ctx, x + w - 2, y, 2, h, C.woodDark);
+    rect(ctx, x + Math.floor(w / 2), y, 1, h, C.creamShade);
+  } else {
+    rect(ctx, x, y, w, 2, C.woodLight);
+    rect(ctx, x, y + h - 2, w, 2, C.woodDark);
+    for (let step = x + 6; step < x + w - 4; step += 16) rect(ctx, step, y + Math.floor(h / 2), 6, 1, C.creamShade);
+  }
+}
+
+// Steel wall panels with recessed conduits and a thin emissive base rail.
+function drawSlab(ctx, wall) {
+  const { x, y, width: w, height: h } = wall;
+  rect(ctx, x, y, w, h, C.cream);
+  rect(ctx, x, y, w, CAP, C.wood);
+  rect(ctx, x, y, w, 1, C.woodLight);
+  rect(ctx, x, y + CAP, w, 1, C.walnutDark);
+  for (let step = x + 5; step + 20 < x + w; step += 28) {
+    rect(ctx, step, y + 7, 20, Math.max(1, h - 12), C.walnut);
+    rect(ctx, step, y + 7, 20, 1, C.wood);
+    px(ctx, step + 2, y + 9, C.woodLight);
+  }
+  rect(ctx, x, y + h - 3, w, 3, C.walnutDark);
+  rect(ctx, x, y + h - 3, w, 1, C.teal);
+  rect(ctx, x + 2, y + h - 2, Math.max(1, w - 4), 1, C.tealDark);
 }
 
 function drawWalls(ctx) {
-  rect(ctx, 0, 0, WORLD.width, 16, COLOR.wall);
-  rect(ctx, 0, WORLD.height - 16, WORLD.width, 16, COLOR.wall);
-  rect(ctx, 0, 16, 16, WORLD.height - 32, COLOR.wall);
-  rect(ctx, WORLD.width - 16, 16, 16, WORLD.height - 32, COLOR.wall);
-  for (let x = 0; x < WORLD.width; x += 16) {
-    rect(ctx, x + 2, 2, 12, 3, COLOR.wallLight);
-    rect(ctx, x + 2, WORLD.height - 6, 12, 2, "#35435f");
+  // Outer shell: back wall slab, side caps and the southern cap.
+  drawSlab(ctx, { x: 0, y: 0, width: WORLD.width, height: WALL_HEIGHT });
+  drawCap(ctx, { x: 0, y: WALL_HEIGHT, width: 16, height: WORLD.height - WALL_HEIGHT - 16 });
+  drawCap(ctx, { x: WORLD.width - 16, y: WALL_HEIGHT, width: 16, height: WORLD.height - WALL_HEIGHT - 16 });
+  drawCap(ctx, { x: 0, y: WORLD.height - 16, width: WORLD.width, height: 16 });
+  for (const wall of WALLS) {
+    if (wall.width > wall.height) drawSlab(ctx, wall);
+    else drawCap(ctx, wall);
   }
-  for (let y = 16; y < WORLD.height - 16; y += 16) {
-    rect(ctx, 2, y + 2, 3, 12, COLOR.wallLight);
-    rect(ctx, WORLD.width - 5, y + 2, 3, 12, "#35435f");
-  }
-  // A few dark wall screens and ceiling conduits give the room a clear silhouette.
-  rect(ctx, 224, 4, 54, 8, "#111827");
-  rect(ctx, 230, 6, 40, 2, COLOR.cyan);
-  rect(ctx, 346, 4, 76, 8, "#111827");
-  rect(ctx, 352, 6, 24, 2, COLOR.purple);
-  rect(ctx, 384, 6, 31, 2, COLOR.green);
 }
 
-function drawInteriorWalls(ctx) {
-  // Soft floor shadows first, so a wall never gets shaded by its neighbour.
+// Contact shadows where walls meet the floor. Light falls from the upper left.
+function drawWallShadows(ctx) {
+  rect(ctx, BACK_WALL.x, BACK_WALL.y + BACK_WALL.height, BACK_WALL.width, 4, C.shadow);
+  rect(ctx, BACK_WALL.x, BACK_WALL.y + BACK_WALL.height + 4, BACK_WALL.width, 2, C.shadowSoft);
+  rect(ctx, 16, WALL_HEIGHT, 4, WORLD.height - WALL_HEIGHT - 16, C.shadow);
+  rect(ctx, 16, WORLD.height - 20, WORLD.width - 32, 4, C.shadowSoft);
   for (const wall of WALLS) {
-    if (wall.width > wall.height) rect(ctx, wall.x, wall.y + wall.height, wall.width, 4, "rgba(5, 8, 14, .34)");
-    else rect(ctx, wall.x + wall.width, wall.y, 4, wall.height, "rgba(5, 8, 14, .34)");
-  }
-  for (const wall of WALLS) {
-    rect(ctx, wall.x, wall.y, wall.width, wall.height, COLOR.wall);
     if (wall.width > wall.height) {
-      rect(ctx, wall.x, wall.y, wall.width, 3, COLOR.wallLight);
-      rect(ctx, wall.x, wall.y + wall.height - 2, wall.width, 2, "#1b2539");
-      for (let x = Math.ceil(wall.x / 16) * 16; x < wall.x + wall.width; x += 16) {
-        rect(ctx, x, wall.y + 3, 1, wall.height - 5, "#202c44");
-      }
+      rect(ctx, wall.x, wall.y + wall.height, wall.width, 4, C.shadow);
+      rect(ctx, wall.x, wall.y + wall.height + 4, wall.width, 2, C.shadowSoft);
     } else {
-      rect(ctx, wall.x, wall.y, 2, wall.height, COLOR.wallLight);
-      rect(ctx, wall.x + wall.width - 2, wall.y, 2, wall.height, "#1b2539");
+      rect(ctx, wall.x + wall.width, wall.y, 4, wall.height, C.shadow);
     }
   }
 }
 
-function drawDoors(ctx, time) {
+function drawDoors(ctx, time, states) {
   const roomAccent = new Map(ROOMS.map((room) => [room.id, ACCENT[room.accent]]));
   for (const door of DOORS) {
-    const accent = roomAccent.get(door.room) ?? COLOR.cyan;
-    // Threshold plate, accent jambs, and a lintel strip that blinks slowly.
-    rect(ctx, door.x, door.y, door.width, door.height, "#202d49");
-    for (let x = door.x + 4; x < door.x + door.width - 4; x += 8) {
-      rect(ctx, x, door.y + 2, 4, door.height - 4, "#2a3a5c");
+    const accent = roomAccent.get(door.room) ?? ACCENT.cyan;
+    const { x, y, width: w, height: h } = door;
+    // The opening shows the floor of the room beyond: planks (or tile) run
+    // through the wall, with a woven mat on the corridor side.
+    const style = FLOOR_STYLES[ROOMS.find((room) => room.id === door.room).floor];
+    rect(ctx, x, y, w, h, style.base ?? style.grout);
+    if (style.tones) {
+      for (let row = 0; row < h; row += 6) {
+        for (let step = 0; step < w; step += 22) {
+          rect(ctx, x + step, y + row, Math.min(21, w - step), Math.min(5, h - row), style.tones[hash(step + x, row + y) % 3]);
+        }
+      }
+    } else {
+      for (let row = 0; row < h; row += 8) {
+        for (let step = 0; step < w; step += 8) {
+          rect(ctx, x + step, y + row, Math.min(7, w - step), Math.min(7, h - row), (step + row) % 16 === 0 ? style.green : style.cream);
+        }
+      }
     }
-    rect(ctx, door.x - 2, door.y, 2, door.height, accent);
-    rect(ctx, door.x + door.width, door.y, 2, door.height, accent);
+    const fromTop = door.y < CORRIDOR.y;
+    const matY = fromTop ? y + h - 8 : y + 6;
+    rect(ctx, x + 6, matY, w - 12, 6, C.walnut);
+    rect(ctx, x + 7, matY + 1, w - 14, 4, accent);
+    rect(ctx, x + 9, matY + 2, w - 18, 2, C.cream);
+    rect(ctx, x, y + 4, w, 5, "rgba(4, 7, 19, .22)");
+    // Sliding leaves retract inside the existing jambs, not into nearby walls.
+    const opening = states?.find((state) => state.room === door.room)?.openness ?? 1;
+    const panelWidth = Math.round((w - 8) / 2 * (1 - Math.max(0, Math.min(1, opening))));
+    if (panelWidth > 0) {
+      for (const side of [-1, 1]) {
+        const left = side < 0 ? x + 4 : x + w - 4 - panelWidth;
+        rect(ctx, left, y + 5, panelWidth, h - 6, C.woodDark);
+        frame(ctx, left, y + 5, panelWidth, h - 6, C.woodLight);
+        const edge = side < 0 ? left + panelWidth - 1 : left;
+        rect(ctx, edge, y + 7, 1, h - 10, accent);
+        if (panelWidth >= 6) rect(ctx, left + 2, y + 9, panelWidth - 4, 3, C.cream);
+      }
+    }
+    // Steel jambs, a lintel and a proximity light share the original doorway.
+    rect(ctx, x, y, 4, h, C.cream);
+    rect(ctx, x, y, 1, h, C.creamLight);
+    rect(ctx, x + 3, y, 1, h, C.wood);
+    rect(ctx, x + w - 4, y, 4, h, C.creamShade);
+    rect(ctx, x + w - 4, y, 1, h, C.wood);
+    rect(ctx, x, y, w, 5, C.cream);
+    rect(ctx, x, y, w, 1, C.creamLight);
+    rect(ctx, x, y + 4, w, 1, C.wood);
+    rect(ctx, x + 4, y + 3, w - 8, 1, accent);
+    rect(ctx, x + 4, y + 5, w - 8, 2, "rgba(4, 7, 19, .30)");
     const lit = Math.floor(time / 700) % 2 === 0;
-    rect(ctx, door.x, door.y + door.height - 2, door.width, 2, lit ? accent : "#3a4a68");
+    rect(ctx, x + Math.floor(w / 2) - 2, y + 1, 4, 2, lit ? C.amberLight : C.amber);
   }
 }
 
-function drawRoomLabel(ctx, room) {
-  const accent = ACCENT[room.accent];
-  const labelWidth = room.title.length * 5;
-  const left = room.labelAlign === "right" ? room.x + room.width - 17 - labelWidth - 8 : room.x + 8;
-  rect(ctx, left, room.y + 8, 4, 8, accent);
-  text(ctx, room.title, left + 9, room.y + 8, "#c0cbe0", 8);
-  rect(ctx, left, room.y + 22, Math.min(room.width - 18, labelWidth + 9), 1, accent);
+function drawRoomSign(ctx, room) {
+  const { x, y, width: w, height: h } = room.sign;
+  rect(ctx, x + 3, y - 3, 1, 3, C.brassDark);
+  rect(ctx, x + w - 4, y - 3, 1, 3, C.brassDark);
+  rect(ctx, x, y, w, h, C.woodDark);
+  rect(ctx, x + 1, y + 1, w - 2, h - 2, C.walnut);
+  rect(ctx, x + 1, y + 1, w - 2, 1, C.wood);
+  glyphs(ctx, room.title, x + 4, y + 2, C.creamLight);
+  rect(ctx, x + 2, y + h - 2, w - 4, 1, ACCENT[room.accent]);
 }
 
-function drawDesk(ctx, x, y, width, height, accent, screenOn = true) {
-  // Cabinet, shadow, slab, edge, monitor, keyboard: all shapes stay on the 16-bit grid.
-  rect(ctx, x + 5, y + height - 2, width - 1, 7, "#0e1522");
-  rect(ctx, x + 9, y + height - 1, 7, 8, "#33415c");
-  rect(ctx, x + width - 18, y + height - 1, 7, 8, "#33415c");
-  rect(ctx, x, y + 9, width, height - 4, "#3b4964");
-  rect(ctx, x + 2, y + 5, width - 4, height - 10, "#6a7891");
-  rect(ctx, x + 4, y + 3, width - 8, 3, "#96a3b7");
-  const monitorX = x + Math.round(width / 2) - 12;
-  rect(ctx, monitorX + 8, y - 5, 8, 6, "#45516a");
-  rect(ctx, monitorX, y - 27, 25, 22, "#0b111d");
-  rect(ctx, monitorX + 2, y - 25, 21, 17, "#27334a");
-  if (screenOn) {
-    rect(ctx, monitorX + 4, y - 22, 11, 2, accent);
-    rect(ctx, monitorX + 4, y - 18, 16, 2, "#8594ae");
-    rect(ctx, monitorX + 4, y - 14, 8, 2, accent);
+// ---- wall hangings --------------------------------------------------------
+
+function drawWindow(ctx, item, time) {
+  const { x, y, width: w, height: h } = item;
+  const shutter = CURTAINS[item.variant] ?? CURTAINS.coral;
+  const cw = w >= 50 ? 8 : 6;
+  const gx = x + cw + 1;
+  const gw = w - cw * 2 - 2;
+  const glassH = h - 7;
+  rect(ctx, x, y, w, h, C.walnutDark);
+  frame(ctx, x, y, w, h, C.brass);
+  rect(ctx, gx, y + 3, gw, glassH, C.skyDeep);
+  const band = Math.max(1, Math.floor(glassH / 4));
+  rect(ctx, gx, y + 3 + band, gw, band, C.skyMid);
+  rect(ctx, gx, y + 3 + band * 2, gw, band, C.skyLight);
+  rect(ctx, gx, y + 3 + band * 3, gw, glassH - band * 3, C.skyGlow);
+  for (let column = 0; column < gw; column += 4) {
+    const height = 2 + hash(column, x) % Math.max(1, glassH - 2);
+    const width = Math.min(3, gw - column);
+    const top = y + 3 + glassH - height;
+    rect(ctx, gx + column, top, width, height, C.ink);
+    for (let row = 2; row < height - 1; row += 3) px(ctx, gx + column + 1, top + row, column % 8 ? C.cyan : C.magenta);
   }
-  rect(ctx, x + 8, y + 8, width - 16, 2, "#b5c1d4");
-  rect(ctx, x + 8, y + 12, Math.max(14, width - 30), 3, "#27334a");
-  rect(ctx, x + width - 15, y + 11, 5, 5, accent);
+  for (let drop = 0; drop < 3; drop += 1) {
+    const dx = hash(drop, x) % gw;
+    const dy = (hash(drop, y) + Math.floor(time / 150)) % Math.max(1, glassH - 1);
+    rect(ctx, gx + dx, y + 3 + dy, 1, 2, "rgba(145, 250, 255, .28)");
+  }
+  rect(ctx, gx + Math.floor(gw / 2), y + 3, 1, glassH, C.woodLight);
+  for (const left of [x + 1, x + w - cw - 1]) {
+    rect(ctx, left, y + 2, cw, h - 4, shutter.fold);
+    rect(ctx, left, y + 2, 1, h - 4, shutter.main);
+    for (let row = 4; row < h - 3; row += 3) rect(ctx, left + 2, y + row, cw - 3, 1, C.woodDark);
+  }
+  rect(ctx, gx - 1, y + h - 3, gw + 2, 1, C.cyan);
 }
 
-function drawServerRacks(ctx, time) {
-  const positions = [456, 492];
-  for (const x of positions) {
-    rect(ctx, x + 3, 140, 29, 8, "#0c121d");
-    rect(ctx, x, 49, 31, 91, "#303d55");
-    rect(ctx, x + 3, 52, 25, 85, "#111a2a");
-    rect(ctx, x + 5, 55, 21, 4, "#465570");
-    for (let row = 0; row < 5; row += 1) {
-      const y = 62 + row * 14;
-      rect(ctx, x + 5, y, 21, 10, row % 2 ? "#25334b" : "#202c42");
-      rect(ctx, x + 8, y + 3, 10, 2, "#66748c");
-      const pulse = Math.floor(time / 380 + row + x) % 3;
-      rect(ctx, x + 21, y + 3, 2, 2, pulse === 0 ? COLOR.gold : COLOR.green);
+function drawFrame(ctx, item) {
+  const { x, y, width: w, height: h } = item;
+  rect(ctx, x, y, w, h, C.walnut);
+  rect(ctx, x + 1, y + 1, w - 2, h - 2, C.creamLight);
+  const ix = x + 2;
+  const iy = y + 2;
+  const iw = w - 4;
+  const ih = h - 4;
+  if (item.variant === "diploma") {
+    rect(ctx, ix, iy, iw, ih, "#15283f");
+    for (let line = 1; line < ih - 2; line += 3) rect(ctx, ix + 2, iy + line, iw - 4 - (line % 2) * 3, 1, "#587c9a");
+    rect(ctx, ix + iw - 5, iy + ih - 4, 3, 3, C.coral);
+  } else if (item.variant === "sunset") {
+    rect(ctx, ix, iy, iw, ih, C.coral);
+    rect(ctx, ix, iy + Math.floor(ih / 3), iw, Math.floor(ih / 3), C.amber);
+    rect(ctx, ix, iy + Math.floor(ih * 0.66), iw, ih - Math.floor(ih * 0.66), C.tealDark);
+    blob(ctx, ix + Math.floor(iw / 2), iy + Math.floor(ih * 0.6), 2, 1, C.amberLight);
+  } else {
+    rect(ctx, ix, iy, iw, ih, "#173248");
+    rect(ctx, ix, iy + Math.floor(ih * 0.55), iw, ih - Math.floor(ih * 0.55), C.sage);
+    blob(ctx, ix + Math.floor(iw * 0.3), iy + Math.floor(ih * 0.6), Math.floor(iw / 3), 2, C.sageDark);
+    px(ctx, ix + iw - 4, iy + 2, C.gold);
+  }
+}
+
+function drawBoard(ctx, item) {
+  const { x, y, width: w, height: h } = item;
+  rect(ctx, x, y, w, h, "#334969");
+  rect(ctx, x + 1, y + 1, w - 2, h - 4, "#10273c");
+  rect(ctx, x + 1, y + h - 3, w - 2, 3, "#587c9a");
+  for (const [bx, color] of [[6, C.coral], [22, C.teal], [38, C.gold]]) {
+    rect(ctx, x + bx, y + 3, 10, 5, color);
+    rect(ctx, x + bx + 2, y + 5, 6, 1, C.white);
+  }
+  rect(ctx, x + 16, y + 5, 6, 1, C.walnut);
+  rect(ctx, x + 32, y + 5, 6, 1, C.walnut);
+  rect(ctx, x + 10, y + 8, 1, 3, C.walnut);
+  rect(ctx, x + 10, y + 10, 30, 1, C.walnut);
+  rect(ctx, x + 40, y + 8, 1, 3, C.walnut);
+  rect(ctx, x + 4, y + h - 2, 3, 1, C.coral);
+  rect(ctx, x + 9, y + h - 2, 3, 1, C.navy);
+}
+
+function drawClock(ctx, item) {
+  const cx = item.x + Math.floor(item.width / 2);
+  const cy = item.y + Math.floor(item.height / 2);
+  const r = Math.floor(item.width / 2) - 1;
+  blob(ctx, cx, cy, r + 1, r + 1, C.walnut);
+  blob(ctx, cx, cy, r, r, C.creamLight);
+  rect(ctx, cx, cy - r + 2, 1, r - 1, C.walnutDark);
+  rect(ctx, cx, cy, r - 2, 1, C.walnutDark);
+  px(ctx, cx, cy, C.coral);
+}
+
+function drawSconce(ctx, item, time) {
+  const { x, y } = item;
+  const level = Math.floor(time / 500) % 2;
+  blob(ctx, x + 4, y + 7, 9, 6, `rgba(69, 243, 255, ${level ? ".07" : ".10"})`);
+  blob(ctx, x + 4, y + 7, 6, 4, `rgba(105, 225, 255, ${level ? ".09" : ".12"})`);
+  rect(ctx, x + 3, y, 2, 3, C.brassDark);
+  rect(ctx, x + 1, y + 3, 6, 5, C.amber);
+  rect(ctx, x + 2, y + 4, 4, 3, C.amberLight);
+  rect(ctx, x, y + 8, 8, 2, C.brass);
+  rect(ctx, x + 3, y + 10, 2, 3, C.brassDark);
+}
+
+function drawScreens(ctx, item, time) {
+  const colors = [C.sage, C.gold, C.coral];
+  for (let index = 0; index < 3; index += 1) {
+    const x = item.x + index * 23;
+    rect(ctx, x, item.y, 18, item.height, "#0b1020");
+    rect(ctx, x + 1, item.y + 1, 16, item.height - 2, "#101e33");
+    for (let bar = 0; bar < 5; bar += 1) {
+      const height = 2 + ((hash(index, bar) + Math.floor(time / 400) * (bar % 2 + 1)) % 7);
+      rect(ctx, x + 2 + bar * 3, item.y + item.height - 2 - height, 2, height, colors[(index + bar) % 3]);
     }
-    rect(ctx, x + 2, 45, 27, 4, "#8190a8");
   }
-  rect(ctx, 452, 149, 77, 2, COLOR.green);
 }
 
-// Concordance screen: one highlighted word fans out into two senses, the idea
-// behind the lexical-ambiguity research.
-function drawCorpusScreen(ctx) {
-  rect(ctx, 92, 243, 34, 22, "#0b111d");
-  rect(ctx, 94, 245, 30, 18, "#1c2942");
-  rect(ctx, 96, 248, 6, 2, "#8594ae");
-  rect(ctx, 104, 248, 6, 2, COLOR.gold);
-  rect(ctx, 112, 248, 8, 2, "#8594ae");
-  rect(ctx, 106, 250, 2, 3, COLOR.gold);
-  rect(ctx, 100, 253, 14, 1, COLOR.gold);
-  rect(ctx, 100, 253, 1, 3, COLOR.gold);
-  rect(ctx, 113, 253, 1, 3, COLOR.gold);
-  rect(ctx, 97, 256, 8, 3, COLOR.cyan);
-  rect(ctx, 109, 256, 8, 3, COLOR.purple);
-  rect(ctx, 106, 263, 8, 3, "#45516a");
+const WALL_DRAWERS = Object.freeze({
+  window: drawWindow, frame: drawFrame, board: drawBoard, clock: drawClock, sconce: drawSconce, screens: drawScreens,
+});
+
+// ---- furniture ------------------------------------------------------------
+
+function drawPot(ctx, solid, base) {
+  const potTop = base - 10;
+  rect(ctx, solid.x, potTop, solid.width, 3, C.terracotta);
+  rect(ctx, solid.x, potTop, solid.width, 1, "#736194");
+  rect(ctx, solid.x + 1, potTop + 3, solid.width - 2, 7, "#403456");
+  rect(ctx, solid.x + solid.width - 4, potTop + 3, 3, 7, C.terracottaDark);
+  rect(ctx, solid.x + 2, potTop + 4, 2, 3, "#8d6fa8");
+  return potTop;
 }
 
-// SDN board: a controller node above three switches, with packets travelling
-// along the control links.
-function drawSdnCabinet(ctx, time) {
-  rect(ctx, 142, 264, 38, 3, "#0e1522");
-  rect(ctx, 140, 228, 40, 36, "#303d55");
-  rect(ctx, 143, 231, 34, 30, "#0f1726");
-  rect(ctx, 145, 233, 30, 19, "#0b111d");
-  rect(ctx, 158, 235, 6, 3, COLOR.purple);
-  rect(ctx, 160, 238, 2, 3, "#66748c");
-  rect(ctx, 150, 241, 22, 1, "#66748c");
-  for (const x of [149, 169]) rect(ctx, x + 1, 242, 1, 3, "#66748c");
-  rect(ctx, 160, 242, 2, 4, "#66748c");
-  for (const x of [148, 158, 168]) rect(ctx, x, 245, 6, 3, COLOR.cyan);
-  const packet = Math.floor(time / 130) % 22;
-  rect(ctx, 150 + packet, 241, 2, 1, COLOR.green);
-  for (let index = 0; index < 6; index += 1) {
-    const on = Math.floor(time / 420 + index * 2) % 3 !== 0;
-    rect(ctx, 146 + index * 5, 255, 3, 2, on ? COLOR.green : "#33415c");
+function leaf(ctx, cx, cy, rx, ry) {
+  blob(ctx, cx, cy, rx, ry, C.leafDark);
+  blob(ctx, cx - 1, cy - 1, Math.max(1, rx - 1), Math.max(1, ry - 1), C.leaf);
+  blob(ctx, cx - 2, cy - 2, Math.max(1, rx - 3), Math.max(1, ry - 3), C.leafLight);
+  rect(ctx, cx - 1, cy, Math.max(1, rx - 1), 1, C.leafDark);
+}
+
+function drawPlant(ctx, item) {
+  const { solid } = item;
+  const base = solid.y + solid.height;
+  shadow(ctx, solid.x, base, solid.width);
+  const potTop = drawPot(ctx, solid, base);
+  const cx = solid.x + Math.floor(solid.width / 2);
+  const top = item.y;
+  const crown = potTop - top;
+  rect(ctx, cx, top + 6, 2, potTop - top - 4, C.leafDark);
+  if (item.variant === "snake") {
+    [[-5, 0.7], [-2, 1], [2, 0.85], [5, 0.6], [0, 0.9]].forEach(([dx, scale], index) => {
+      const height = Math.round(crown * scale);
+      for (let row = 0; row < height; row += 1) {
+        const width = row > height * 0.65 ? 2 : 4;
+        rect(ctx, cx + dx - Math.floor(width / 2), potTop - 1 - row, width, 1, index % 2 ? C.leaf : C.leafDark);
+        px(ctx, cx + dx - Math.floor(width / 2), potTop - 1 - row, C.gold);
+      }
+    });
+  } else if (item.variant === "fern") {
+    for (let frond = 0; frond < 9; frond += 1) {
+      const angle = Math.PI * (1.08 + frond * 0.105);
+      for (let step = 2; step <= crown - 2; step += 1) {
+        const reach = step * (0.7 + (frond % 3) * 0.14);
+        const fx = cx + Math.round(Math.cos(angle) * reach);
+        const fy = potTop - 1 + Math.round(Math.sin(angle) * step);
+        rect(ctx, fx, fy, 2, 2, step > crown * 0.7 ? C.leafLight : frond % 2 ? C.leaf : C.leafDark);
+      }
+    }
+  } else {
+    const rx = Math.max(4, Math.round(item.width * 0.2));
+    const ry = Math.max(3, Math.round(crown * 0.18));
+    leaf(ctx, cx - rx - 1, top + Math.round(crown * 0.62), rx, ry);
+    leaf(ctx, cx + rx + 1, top + Math.round(crown * 0.56), rx, ry);
+    leaf(ctx, cx - rx + 1, top + Math.round(crown * 0.3), rx, ry);
+    leaf(ctx, cx + rx - 1, top + Math.round(crown * 0.28), rx, ry);
+    leaf(ctx, cx, top + Math.round(crown * 0.12) + 2, rx - 1, ry);
   }
-  rect(ctx, 145, 259, 30, 1, "#465570");
 }
 
-// VM Center console: a live-looking inventory list with power-state LEDs.
-function drawVmConsole(ctx, time) {
-  rect(ctx, 558, 112, 48, 3, "#0e1522");
-  rect(ctx, 556, 70, 52, 42, "#485773");
-  rect(ctx, 559, 73, 46, 33, "#0b111d");
-  rect(ctx, 561, 75, 42, 4, COLOR.green);
-  const widths = [28, 20, 34, 16];
-  for (let row = 0; row < widths.length; row += 1) {
-    const y = 82 + row * 5;
+function drawBookshelf(ctx, item) {
+  const { x, y, width: w, height: h, solid } = item;
+  shadow(ctx, x, solid.y + solid.height, w);
+  rect(ctx, x, y, w, h, C.walnut);
+  rect(ctx, x + 2, y + 3, w - 4, h - 6, C.walnutDark);
+  rect(ctx, x, y, w, 3, "#29374f");
+  rect(ctx, x, y, w, 1, C.woodLight);
+  rect(ctx, x, y + h - 3, w, 3, C.woodDark);
+  rect(ctx, x, y + 3, 1, h - 6, C.wood);
+  const books = BOOKS[item.variant] ?? BOOKS.warm;
+  const rows = item.variant === "low" ? 2 : 3;
+  const rowHeight = Math.floor((h - 6) / rows);
+  for (let row = 0; row < rows; row += 1) {
+    const shelfY = y + 3 + (row + 1) * rowHeight;
+    let cursor = x + 2;
+    while (cursor < x + w - 4) {
+      const seed = hash(cursor, y + row * 5);
+      const bookW = 2 + (seed % 3);
+      const bookH = rowHeight - 3 - (seed >> 3) % 3;
+      if (cursor + bookW > x + w - 2) break;
+      if (seed % 11 === 0) { cursor += 2; continue; }
+      rect(ctx, cursor, shelfY - 2 - bookH, bookW, bookH, books[seed % books.length]);
+      rect(ctx, cursor, shelfY - 2 - bookH, 1, bookH, "rgba(185, 225, 255, .22)");
+      if (seed % 3 === 0) rect(ctx, cursor, shelfY - 2 - bookH + 2, bookW, 1, C.creamLight);
+      cursor += bookW;
+    }
+    rect(ctx, x + 2, shelfY - 2, w - 4, 2, C.wood);
+  }
+}
+
+function drawLamp(ctx, item, time) {
+  const { x, y, width: w, height: h, solid } = item;
+  const cx = x + Math.floor(w / 2);
+  shadow(ctx, solid.x, solid.y + solid.height, solid.width);
+  const bright = Math.floor(time / 600) % 2;
+  rect(ctx, cx - 4, y + 1, 8, h - 5, bright ? "rgba(69, 243, 255, .10)" : "rgba(69, 243, 255, .16)");
+  rect(ctx, cx - 2, y, 4, h - 5, C.tealDark);
+  rect(ctx, cx - 1, y + 2, 2, h - 9, C.amberLight);
+  rect(ctx, cx - 3, y, 6, 2, C.woodLight);
+  rect(ctx, cx - 4, y + h - 3, 8, 3, C.woodDark);
+  rect(ctx, cx - 4, y + h - 3, 8, 1, C.cyan);
+}
+
+const FABRICS = Object.freeze({
+  coral: Object.freeze({ main: "#5e3154", light: "#a55287", dark: C.coralDark }),
+  teal: Object.freeze({ main: C.teal, light: "#429cac", dark: C.tealDark }),
+  sage: Object.freeze({ main: "#2d4e60", light: "#50859a", dark: "#1b3446" }),
+});
+
+function drawArmchair(ctx, item) {
+  const { x, y, width: w, height: h, solid } = item;
+  const fabric = FABRICS[item.variant.split("-")[0]] ?? FABRICS.coral;
+  shadow(ctx, solid.x, solid.y + solid.height, solid.width);
+  if (item.variant.endsWith("east")) {
+    // Profile view facing east: tall back on the left, arms above and below.
+    rect(ctx, x, y + 1, 9, h - 5, fabric.dark);
+    rect(ctx, x + 1, y + 2, 7, h - 8, fabric.main);
+    rect(ctx, x + 1, y + 2, 2, h - 8, fabric.light);
+    rect(ctx, x + 8, y + 9, w - 10, h - 19, fabric.light);
+    rect(ctx, x + 8, y + 9, w - 10, 1, C.creamLight);
+    rect(ctx, x + 7, y + 2, w - 8, 7, fabric.main);
+    rect(ctx, x + 7, y + 2, w - 8, 2, fabric.light);
+    rect(ctx, x + 7, y + h - 11, w - 8, 8, fabric.dark);
+    rect(ctx, x + 7, y + h - 11, w - 8, 3, fabric.main);
+    rect(ctx, x + 2, y + h - 3, 3, 3, C.woodDark);
+    rect(ctx, x + w - 6, y + h - 3, 3, 3, C.woodDark);
+    rect(ctx, x + 10, y + 12, 6, 6, C.gold);
+    rect(ctx, x + 11, y + 13, 4, 4, C.cream);
+    return;
+  }
+  const backH = Math.floor(h * 0.5);
+  rect(ctx, x + 1, y, w - 2, backH, fabric.dark);
+  rect(ctx, x + 4, y + 2, w - 8, backH - 3, fabric.main);
+  rect(ctx, x + 4, y + 2, w - 8, 2, fabric.light);
+  for (const dx of [8, 13, 18]) px(ctx, x + dx, y + 8, fabric.dark);
+  rect(ctx, x + 5, y + backH - 1, w - 10, h - backH - 4, fabric.light);
+  rect(ctx, x + 5, y + h - 7, w - 10, 3, fabric.main);
+  rect(ctx, x, y + backH - 6, 6, h - backH + 2, fabric.dark);
+  rect(ctx, x + 1, y + backH - 6, 4, h - backH + 1, fabric.main);
+  rect(ctx, x + w - 6, y + backH - 6, 6, h - backH + 2, fabric.dark);
+  rect(ctx, x + w - 5, y + backH - 6, 4, h - backH + 1, fabric.main);
+  rect(ctx, x + 2, y + h - 2, 3, 2, C.woodDark);
+  rect(ctx, x + w - 5, y + h - 2, 3, 2, C.woodDark);
+  rect(ctx, x + 6, y + backH + 1, 5, 5, C.gold);
+  rect(ctx, x + 7, y + backH + 2, 3, 3, C.cream);
+}
+
+function drawSofa(ctx, item) {
+  const { x, y, width: w, height: h, solid } = item;
+  const fabric = FABRICS.sage;
+  shadow(ctx, solid.x, solid.y + solid.height, solid.width);
+  // Profile view facing west: back on the right, arms at either end.
+  rect(ctx, x + w - 10, y + 2, 10, h - 6, fabric.dark);
+  rect(ctx, x + w - 9, y + 3, 8, h - 8, fabric.main);
+  rect(ctx, x + w - 3, y + 3, 2, h - 8, fabric.light);
+  rect(ctx, x, y + 6, w - 8, h - 14, fabric.light);
+  rect(ctx, x, y + Math.floor(h / 2) - 1, w - 8, 1, fabric.main);
+  rect(ctx, x + 1, y + 7, w - 10, 1, C.creamLight);
+  rect(ctx, x, y, w - 4, 8, fabric.main);
+  rect(ctx, x, y, w - 4, 2, fabric.light);
+  rect(ctx, x, y + h - 10, w - 4, 8, fabric.dark);
+  rect(ctx, x, y + h - 10, w - 4, 3, fabric.main);
+  rect(ctx, x + 3, y + h - 3, 3, 3, C.woodDark);
+  rect(ctx, x + w - 8, y + h - 3, 3, 3, C.woodDark);
+  rect(ctx, x + 4, y + 11, 9, 9, C.coral);
+  rect(ctx, x + 5, y + 12, 7, 2, "#ed8acb");
+  rect(ctx, x + 4, y + h - 22, 9, 8, C.gold);
+  rect(ctx, x + 5, y + h - 21, 7, 2, C.amberLight);
+}
+
+function drawMug(ctx, x, y, color) {
+  rect(ctx, x, y, 5, 5, color);
+  rect(ctx, x + 5, y + 1, 1, 3, color);
+  rect(ctx, x + 1, y + 1, 3, 1, C.walnutDark);
+}
+
+function drawTable(ctx, item, time) {
+  const { x, y, width: w, solid } = item;
+  shadow(ctx, solid.x, solid.y + solid.height, solid.width);
+  if (item.variant === "lamp") {
+    rect(ctx, x + 2, y + 17, w - 4, 4, C.woodLight);
+    rect(ctx, x + 2, y + 21, w - 4, 2, C.woodDark);
+    rect(ctx, x + 3, y + 23, 2, 5, C.wood);
+    rect(ctx, x + w - 5, y + 23, 2, 5, C.wood);
+    rect(ctx, x + 4, y + 14, 6, 3, C.teal);
+    rect(ctx, x + 3, y + 3, 12, 3, C.amber);
+    rect(ctx, x + 4, y + 6, 10, 4, C.amberLight);
+    rect(ctx, x + 8, y + 10, 2, 5, C.brass);
+    rect(ctx, x + 6, y + 14, 6, 2, C.brassDark);
+    return;
+  }
+  rect(ctx, x, y + 6, w, 12, C.woodLight);
+  rect(ctx, x, y + 6, w, 2, "#5a658b");
+  rect(ctx, x, y + 16, w, 2, C.wood);
+  rect(ctx, x + 1, y + 18, w - 2, 3, C.woodDark);
+  rect(ctx, x + 2, y + 21, 3, 5, C.wood);
+  rect(ctx, x + w - 5, y + 21, 3, 5, C.wood);
+  drawMug(ctx, x + 6, y + 8, C.coral);
+  rect(ctx, x + 7, y + (Math.floor(time / 500) % 2 ? 4 : 5), 1, 3, "rgba(185, 225, 255, .6)");
+  rect(ctx, x + 16, y + 8, 10, 7, C.creamLight);
+  rect(ctx, x + 17, y + 10, 8, 1, C.creamDark);
+  rect(ctx, x + 17, y + 12, 6, 1, C.creamDark);
+  rect(ctx, x + 28, y + 9, 7, 5, C.sage);
+  rect(ctx, x + 29, y + 7, 2, 3, C.leaf);
+  rect(ctx, x + 32, y + 6, 2, 4, C.leafLight);
+}
+
+function drawCabinet(ctx, item, time) {
+  const { x, y, width: w, height: h, solid } = item;
+  shadow(ctx, solid.x, solid.y + solid.height, solid.width);
+  rect(ctx, x, y, w, h - 2, "#263b50");
+  rect(ctx, x + 1, y + 1, w - 2, h - 4, "#31485e");
+  rect(ctx, x, y, w, 2, "#4d718b");
+  rect(ctx, x + 3, y + 4, w - 6, 8, "#101c30");
+  for (let slot = 0; slot < 4; slot += 1) rect(ctx, x + 5, y + 5 + slot * 2, w - 10, 1, "#385671");
+  for (let row = 0; row < 3; row += 1) {
+    const top = y + 15 + row * 7;
+    rect(ctx, x + 3, top, w - 6, 5, "#1c2d43");
+    const state = (Math.floor(time / 420) + row) % 3;
+    rect(ctx, x + 5, top + 1, 3, 3, state === 0 ? C.gold : C.sage);
+    rect(ctx, x + 10, top + 2, w - 18, 1, "#62869d");
+  }
+  rect(ctx, x + 4, y + h - 8, 12, 4, C.cream);
+  glyphs(ctx, "UPS", x + 5, y + h - 8, C.walnutDark);
+  rect(ctx, x, y + h - 2, w, 2, "#0c1526");
+}
+
+function drawCart(ctx, item) {
+  const { x, y, width: w, height: h, solid } = item;
+  shadow(ctx, solid.x, solid.y + solid.height, solid.width);
+  rect(ctx, x + 2, y + 12, w - 4, 3, "#8e9a94");
+  rect(ctx, x + 2, y + 12, w - 4, 1, "#c9d2cb");
+  rect(ctx, x + 3, y + 15, 2, h - 18, "#5e6a64");
+  rect(ctx, x + w - 5, y + 15, 2, h - 18, "#5e6a64");
+  rect(ctx, x + 3, y + 22, w - 6, 2, "#7d8982");
+  rect(ctx, x + 6, y + 17, 9, 5, C.coral);
+  rect(ctx, x + 18, y + 18, 8, 4, C.gold);
+  rect(ctx, x + 6, y + 4, 14, 8, "#0b1020");
+  rect(ctx, x + 7, y + 5, 12, 6, "#101e33");
+  rect(ctx, x + 8, y + 6, 6, 1, C.sage);
+  rect(ctx, x + 8, y + 8, 9, 1, C.gold);
+  rect(ctx, x + 23, y + 7, 2, 5, C.coral);
+  rect(ctx, x + 26, y + 9, 5, 3, C.teal);
+  rect(ctx, x + 2, y + h - 3, 4, 3, C.walnutDark);
+  rect(ctx, x + w - 6, y + h - 3, 4, 3, C.walnutDark);
+  rect(ctx, x + w - 2, y + 4, 1, 9, "#5e6a64");
+}
+
+function drawPrinter(ctx, item) {
+  const { x, y, width: w, height: h, solid } = item;
+  shadow(ctx, solid.x, solid.y + solid.height, solid.width);
+  rect(ctx, x, y + 15, w, h - 15, C.woodDark);
+  rect(ctx, x + 1, y + 16, w - 2, h - 18, C.wood);
+  rect(ctx, x + 4, y + 20, w - 8, 5, C.woodDark);
+  rect(ctx, x + 14, y + 22, 4, 1, C.brass);
+  rect(ctx, x + 2, y + 2, w - 4, 14, "#45607e");
+  rect(ctx, x + 4, y + 4, w - 8, 10, "#2a3b3f");
+  rect(ctx, x + 5, y + 5, w - 10, 2, "rgba(185, 225, 255, .22)");
+  rect(ctx, x + 8, y + 11, w - 16, 2, C.coral);
+  rect(ctx, x + 14, y + 6, 4, 4, C.gold);
+  rect(ctx, x + 2, y + 2, w - 4, 2, C.coral);
+  rect(ctx, x + w - 8, y + 5, 4, 4, C.sage);
+}
+
+function drawChest(ctx, item) {
+  const { x, y, width: w, height: h, solid } = item;
+  shadow(ctx, solid.x, solid.y + solid.height, solid.width);
+  rect(ctx, x, y + 12, w, h - 14, C.walnut);
+  rect(ctx, x - 1, y + 12, w + 2, 4, "#354b6a");
+  rect(ctx, x - 1, y + 12, w + 2, 1, C.woodLight);
+  for (let row = 0; row < 2; row += 1) {
+    for (let col = 0; col < 3; col += 1) {
+      const dx = x + 3 + col * 14;
+      const dy = y + 18 + row * 6;
+      rect(ctx, dx, dy, 13, 5, C.wood);
+      rect(ctx, dx, dy, 13, 1, "#48627e");
+      rect(ctx, dx + 5, dy + 2, 3, 1, C.brass);
+    }
+  }
+  rect(ctx, x + 2, y + h - 2, 3, 2, C.woodDark);
+  rect(ctx, x + w - 5, y + h - 2, 3, 2, C.woodDark);
+  rect(ctx, x + 22, y + 4, 12, 8, C.creamLight);
+  rect(ctx, x + 22, y + 4, 12, 2, C.coral);
+  rect(ctx, x + 24, y + 8, 8, 1, C.creamDark);
+  rect(ctx, x + 6, y + 6, 4, 6, C.brassDark);
+  rect(ctx, x + 4, y + 2, 8, 4, C.amber);
+  rect(ctx, x + 5, y + 3, 6, 2, C.amberLight);
+}
+
+function drawStool(ctx, item) {
+  const { x, y, width: w, height: h, solid } = item;
+  shadow(ctx, solid.x, solid.y + solid.height, solid.width);
+  if (item.variant === "pouf") {
+    blob(ctx, x + Math.floor(w / 2), y + Math.floor(h / 2), 13, 8, C.coralDark);
+    blob(ctx, x + Math.floor(w / 2), y + Math.floor(h / 2) - 2, 12, 6, C.coral);
+    blob(ctx, x + Math.floor(w / 2) - 2, y + Math.floor(h / 2) - 3, 7, 3, "#ed8acb");
+    rect(ctx, x + Math.floor(w / 2), y + 2, 1, 5, C.coralDark);
+    return;
+  }
+  rect(ctx, x + 2, y, w - 4, 7, C.woodLight);
+  rect(ctx, x + 2, y, w - 4, 2, "#5a658b");
+  rect(ctx, x + 2, y + 6, w - 4, 2, C.woodDark);
+  rect(ctx, x + 4, y + 8, 2, h - 8, C.wood);
+  rect(ctx, x + w - 6, y + 8, 2, h - 8, C.wood);
+  rect(ctx, x + 4, y + 13, w - 8, 1, C.woodDark);
+}
+
+function drawChair(ctx, item) {
+  const { x, y, width: w, height: h, solid } = item;
+  shadow(ctx, solid.x, solid.y + solid.height, solid.width);
+  rect(ctx, x + 3, y, w - 6, 14, C.tealDark);
+  rect(ctx, x + 4, y + 1, w - 8, 11, C.teal);
+  rect(ctx, x + 4, y + 1, w - 8, 2, "#63c2d4");
+  rect(ctx, x + 2, y + 14, w - 4, 6, C.tealDark);
+  rect(ctx, x + 3, y + 14, w - 6, 3, C.teal);
+  rect(ctx, x + Math.floor(w / 2) - 1, y + 20, 2, 3, "#3a3a3a");
+  rect(ctx, x + 3, y + h - 3, w - 6, 1, "#3a3a3a");
+  px(ctx, x + 3, y + h - 2, "#25262b");
+  px(ctx, x + w - 4, y + h - 2, "#25262b");
+}
+
+const PROP_DRAWERS = Object.freeze({
+  plant: drawPlant, bookshelf: drawBookshelf, lamp: drawLamp, armchair: drawArmchair, sofa: drawSofa,
+  table: drawTable, cabinet: drawCabinet, cart: drawCart, printer: drawPrinter, chest: drawChest,
+  stool: drawStool, chair: drawChair,
+});
+
+// ---- workstations ---------------------------------------------------------
+
+function monitor(ctx, x, y, width, height, screen = "#101e33") {
+  rect(ctx, x, y, width, height, "#0b1020");
+  rect(ctx, x + 1, y + 1, width - 2, height - 2, screen);
+  rect(ctx, x + 2, y + 2, width - 4, 1, "rgba(69, 243, 255, .28)");
+  rect(ctx, x + 2, y + height - 2, width - 4, 1, C.teal);
+}
+
+function standFor(ctx, x, y, width) {
+  const cx = x + Math.floor(width / 2);
+  rect(ctx, cx - 2, y, 4, 3, "#0b1020");
+  rect(ctx, cx - 6, y + 3, 12, 1, "#3d3732");
+}
+
+function lines(ctx, x, y, specs) {
+  for (const [dx, dy, width, color] of specs) rect(ctx, x + dx, y + dy, width, 1, color);
+}
+
+function drawCsioDesk(ctx, s, time) {
+  const { x, y, width: w, height: h } = s;
+  shadow(ctx, x, y + h, w);
+  // Oxblood executive chair behind the desk.
+  rect(ctx, x + 30, y - 28, 28, 32, "#3e1e43");
+  rect(ctx, x + 32, y - 26, 24, 28, "#71315e");
+  rect(ctx, x + 33, y - 25, 22, 2, "#a85b8a");
+  for (const dx of [38, 44, 50]) for (const dy of [-18, -11]) px(ctx, x + dx, y + dy, "#3e1e43");
+  // Desk body: pedestals with drawers, kneehole, and a leather-topped slab.
+  rect(ctx, x, y + 14, w, h - 14, "#23354c");
+  rect(ctx, x, y + 14, w, 2, C.woodDark);
+  for (const left of [x + 3, x + w - 27]) {
+    rect(ctx, left, y + 17, 24, h - 18, "#29374f");
+    for (let drawer = 0; drawer < 3; drawer += 1) {
+      rect(ctx, left + 2, y + 18 + drawer * 7, 20, 6, C.wood);
+      rect(ctx, left + 2, y + 18 + drawer * 7, 20, 1, "#48627e");
+      rect(ctx, left + 9, y + 20 + drawer * 7, 6, 2, C.brass);
+    }
+  }
+  rect(ctx, x + 28, y + 17, w - 56, h - 18, C.ink);
+  rect(ctx, x + 30, y + 17, w - 60, 12, C.walnut);
+  rect(ctx, x + 32, y + 21, w - 64, 1, C.brassDark);
+  rect(ctx, x - 1, y, w + 2, 14, "#354966");
+  rect(ctx, x - 1, y, w + 2, 2, C.woodLight);
+  rect(ctx, x - 1, y + 12, w + 2, 2, C.woodDark);
+  rect(ctx, x + 20, y + 3, 48, 9, "#172d3e");
+  frame(ctx, x + 20, y + 3, 48, 9, C.brassDark);
+  // Monitor, keyboard, nameplate and desk clutter.
+  monitor(ctx, x + 30, y - 22, 28, 20, "#0c1c30");
+  lines(ctx, x + 33, y - 19, [[0, 0, 10, ACCENT.purple], [0, 4, 16, "#8fb7d0"], [0, 7, 12, "#8fb7d0"], [0, 10, 8, C.gold]]);
+  rect(ctx, x + 47, y - 18, 2, 5, C.coral);
+  rect(ctx, x + 50, y - 16, 2, 3, C.sage);
+  rect(ctx, x + 53, y - 14, 2, 1, C.gold);
+  standFor(ctx, x + 30, y - 2, 28);
+  rect(ctx, x + 34, y + 6, 20, 4, C.creamLight);
+  for (let key = 0; key < 8; key += 1) px(ctx, x + 35 + key * 2, y + 7, C.creamDark);
+  rect(ctx, x + 58, y + 7, 3, 4, C.creamLight);
+  rect(ctx, x + 36, y + 11, 16, 2, C.gold);
+  rect(ctx, x + 6, y + 6, 6, 2, C.brassDark);
+  rect(ctx, x + 8, y - 2, 2, 8, C.brass);
+  rect(ctx, x + 4, y - 6, 10, 5, "#2f6a4a");
+  rect(ctx, x + 5, y - 5, 8, 1, "#4a9a6e");
+  rect(ctx, x + 2, y - 8, 14, 3, `rgba(105, 225, 255, ${Math.floor(time / 600) % 2 ? ".10" : ".15"})`);
+  rect(ctx, x + 18, y + 1, 6, 5, C.terracotta);
+  blob(ctx, x + 21, y - 2, 3, 2, C.leaf);
+  drawMug(ctx, x + 68, y + 3, C.coral);
+  rect(ctx, x + 69, y + (Math.floor(time / 500) % 2 ? -2 : -1), 1, 3, "rgba(185, 225, 255, .6)");
+  rect(ctx, x + 74, y + 4, 11, 8, C.cream);
+  rect(ctx, x + 75, y + 3, 10, 8, C.creamLight);
+  rect(ctx, x + 76, y + 5, 8, 1, C.creamDark);
+  rect(ctx, x + 76, y + 7, 6, 1, C.creamDark);
+}
+
+const CODE_LINES = Object.freeze([
+  [[4, C.coral], [8, C.cream], [6, C.gold]],
+  [[0, C.cream], [10, "#7fd1d1"], [5, C.sage]],
+  [[6, C.gold], [9, C.cream]],
+  [[6, C.sage], [5, C.coral], [8, C.cream]],
+  [[0, C.cream], [7, "#7fd1d1"]],
+  [[4, C.coral], [12, C.cream]],
+]);
+
+function drawDeveloperWorkstation(ctx, s, time) {
+  const { x, y, width: w, height: h } = s;
+  shadow(ctx, x, y + h, w);
+  // Under-desk: legs, PC tower with an RGB strip, and a cable tray.
+  rect(ctx, x + 6, y + 14, 6, h - 14, "#29344c");
+  rect(ctx, x + w - 12, y + 14, 6, h - 14, "#29344c");
+  rect(ctx, x + 12, y + 14, w - 24, h - 14, "rgba(4, 7, 19, .45)");
+  rect(ctx, x + w - 32, y + 18, 18, h - 20, "#2f3036");
+  rect(ctx, x + w - 31, y + 19, 2, h - 22, [C.coral, C.gold, C.sage, C.teal][Math.floor(time / 400) % 4]);
+  rect(ctx, x + 14, y + 16, w - 48, 2, "#29344c");
+  rect(ctx, x - 1, y, w + 2, 14, "#3e5874");
+  rect(ctx, x - 1, y, w + 2, 2, "#6894ac");
+  rect(ctx, x - 1, y + 12, w + 2, 2, "#223747");
+  // Triple-monitor array with syntax-highlighted code.
+  monitor(ctx, x + 30, y - 34, 52, 26, "#162630");
+  CODE_LINES.forEach((line, row) => {
+    let cursor = x + 33;
+    for (const [width, color] of line) {
+      rect(ctx, cursor, y - 31 + row * 3, width, 1, color);
+      cursor += width + 2;
+    }
+  });
+  if (Math.floor(time / 500) % 2 === 0) rect(ctx, x + 55, y - 13, 2, 3, C.creamLight);
+  standFor(ctx, x + 30, y - 8, 52);
+  monitor(ctx, x + 2, y - 28, 26, 20, "#0f1c18");
+  for (let row = 0; row < 5; row += 1) rect(ctx, x + 4, y - 25 + row * 3, 6 + (hash(row, 3) % 12), 1, C.sage);
+  rect(ctx, x + 23, y - 25, 3, 3, C.gold);
+  rect(ctx, x + 24, y - 21, 3, 3, C.coral);
+  standFor(ctx, x + 2, y - 8, 26);
+  monitor(ctx, x + 84, y - 28, 26, 20, "#162630");
+  for (const [dx, hh, color] of [[3, 6, C.coral], [8, 11, C.gold], [13, 8, C.sage], [18, 13, C.teal]]) {
+    rect(ctx, x + 84 + dx, y - 10 - hh, 3, hh, color);
+  }
+  standFor(ctx, x + 84, y - 8, 26);
+  // Keyboard, mouse pad, laptop lid with stickers, mug and a succulent.
+  rect(ctx, x + 34, y + 7, 34, 6, "#25262b");
+  for (let row = 0; row < 3; row += 1) rect(ctx, x + 35, y + 8 + row * 2, 32, 1, "#8a8f96");
+  rect(ctx, x + 36, y + 8, 3, 1, C.coral);
+  rect(ctx, x + 64, y + 10, 3, 1, C.gold);
+  rect(ctx, x + 74, y + 5, 16, 9, "#224f65");
+  rect(ctx, x + 80, y + 7, 4, 6, C.creamLight);
+  rect(ctx, x + 6, y + 1, 20, 12, "#9aa0a6");
+  rect(ctx, x + 6, y + 1, 20, 1, "#c8ced2");
+  rect(ctx, x + 9, y + 4, 4, 4, C.coral);
+  rect(ctx, x + 15, y + 6, 5, 4, C.gold);
+  rect(ctx, x + 20, y + 3, 4, 3, C.teal);
+  drawMug(ctx, x + 94, y + 3, C.teal);
+  rect(ctx, x + 95, y + (Math.floor(time / 500) % 2 ? -2 : -1), 1, 3, "rgba(185, 225, 255, .6)");
+  rect(ctx, x + 102, y + 6, 6, 5, C.terracotta);
+  rect(ctx, x + 103, y + 3, 4, 3, C.leaf);
+  rect(ctx, x + 28, y - 27, 3, 3, C.gold);
+  rect(ctx, x + 83, y - 27, 3, 3, C.coral);
+}
+
+function drawServerRacks(ctx, s, time) {
+  const top = 20;
+  for (let rack = 0; rack < 3; rack += 1) {
+    const x = s.x + rack * 30;
+    rect(ctx, x, top, 28, 62, "#111c31");
+    rect(ctx, x + 1, top + 1, 26, 60, "#25354b");
+    rect(ctx, x, top, 28, 7, "#374768");
+    rect(ctx, x, top, 28, 1, "#6d7da6");
+    glyphs(ctx, "ABC"[rack], x + 12, top + 1, C.creamLight);
+    for (let unit = 0; unit < 6; unit += 1) {
+      const y = top + 9 + unit * 8;
+      rect(ctx, x + 2, y, 24, 7, unit % 2 ? "#2a4155" : "#304b60");
+      rect(ctx, x + 2, y, 24, 1, "#4c6e89");
+      for (let bay = 0; bay < 4; bay += 1) rect(ctx, x + 4 + bay * 4, y + 3, 3, 2, "#0c1526");
+      const phase = (Math.floor(time / 380) + unit + rack * 2) % 3;
+      rect(ctx, x + 21, y + 2, 2, 2, phase === 0 ? C.gold : C.sage);
+      rect(ctx, x + 23, y + 2, 2, 2, phase === 1 ? C.coral : "#28525c");
+    }
+    rect(ctx, x + 26, top + 7, 1, 24 + rack * 6, [C.coral, C.gold, C.teal][rack]);
+    rect(ctx, x + 1, top + 4, 3, 5, C.creamLight);
+    rect(ctx, x, top + 57, 28, 5, "#0a1324");
+    rect(ctx, x + 2, top + 58, 24, 1, C.sageDark);
+  }
+  shadow(ctx, s.x, s.y + s.height, s.width);
+}
+
+function drawVmConsole(ctx, s, time) {
+  const { x, y, width: w, height: h } = s;
+  shadow(ctx, x, y + h, w);
+  rect(ctx, x, y + 14, w, h - 14, "#2b455a");
+  rect(ctx, x + 1, y + 15, w - 2, h - 16, "#35566b");
+  rect(ctx, x + 3, y + 17, w - 6, 9, "#263b50");
+  for (let vent = 0; vent < 6; vent += 1) rect(ctx, x + 5 + vent * 7, y + 19, 4, 1, "#101c30");
+  rect(ctx, x + 3, y + 28, w - 6, 9, "#263b50");
+  rect(ctx, x + 18, y + 29, 14, 7, C.cream);
+  glyphs(ctx, "VM", x + 21, y + 30, C.walnutDark);
+  for (let led = 0; led < 3; led += 1) {
+    rect(ctx, x + 5 + led * 3, y + 31, 2, 2, (Math.floor(time / 450) + led) % 3 === 0 ? C.coral : C.sage);
+  }
+  rect(ctx, x - 1, y, w + 2, 14, "#3c536e");
+  rect(ctx, x - 1, y, w + 2, 2, "#7ba4c0");
+  rect(ctx, x - 1, y + 12, w + 2, 2, C.sageDark);
+  // Two portrait monitors: VM inventory list and a utilisation chart.
+  monitor(ctx, x + 2, y - 22, 22, 28, "#101e33");
+  const widths = [10, 7, 12, 6];
+  for (let row = 0; row < 4; row += 1) {
     const warning = row === 2;
-    const blinking = row === 3 && Math.floor(time / 600) % 2 === 0;
-    rect(ctx, 562, y, 3, 3, warning ? COLOR.gold : blinking ? "#59677e" : COLOR.green);
-    rect(ctx, 568, y + 1, widths[row], 2, "#8897ad");
+    const blink = row === 3 && Math.floor(time / 600) % 2 === 0;
+    rect(ctx, x + 5, y - 19 + row * 5, 2, 2, warning ? C.gold : blink ? "#59677e" : C.sage);
+    rect(ctx, x + 9, y - 19 + row * 5, widths[row], 2, "#8fb7d0");
   }
-  rect(ctx, 561, 107, 8, 3, COLOR.gold);
-  rect(ctx, 572, 107, 8, 3, COLOR.green);
-  rect(ctx, 583, 107, 8, 3, COLOR.purple);
-}
-
-function drawKiosk(ctx, x, y, width, accent) {
-  rect(ctx, x + 4, y + 62, width + 10, 7, "#0e1522");
-  rect(ctx, x + 10, y + 44, width - 3, 18, "#34415c");
-  rect(ctx, x + 4, y + 3, width + 9, 43, "#4d5b75");
-  rect(ctx, x + 7, y, width + 3, 43, "#697894");
-  rect(ctx, x + 11, y + 4, width - 5, 29, "#0b111d");
-  rect(ctx, x + 14, y + 7, width - 11, 23, "#1c2942");
-  rect(ctx, x + 17, y + 10, 26, 3, accent);
-  rect(ctx, x + 17, y + 16, width - 25, 2, "#c4cee0");
-  rect(ctx, x + 17, y + 21, width - 31, 2, accent);
-  rect(ctx, x + 14, y + 36, width - 12, 3, "#242f45");
-  rect(ctx, x + 18, y + 38, 5, 2, COLOR.green);
-  rect(ctx, x + 28, y + 38, 5, 2, COLOR.gold);
-}
-
-function drawPlant(ctx, x, y) {
-  rect(ctx, x + 4, y + 14, 14, 10, "#765c44");
-  rect(ctx, x + 2, y + 12, 18, 4, "#a67b54");
-  rect(ctx, x + 9, y + 5, 4, 9, "#4d936d");
-  rect(ctx, x + 3, y + 4, 8, 6, "#77c790");
-  rect(ctx, x + 12, y, 8, 7, "#62a87c");
-  rect(ctx, x + 15, y + 8, 7, 5, "#89d79c");
-}
-
-function drawTerminalObjects(ctx, time) {
-  for (const room of ROOMS) drawRoomLabel(ctx, room);
-
-  drawDesk(ctx, 48, 84, 88, 40, COLOR.purple, true);
-  drawPlant(ctx, 153, 137);
-  // A brass lamp and chair give the leadership office a different silhouette.
-  rect(ctx, 146, 68, 10, 3, COLOR.gold);
-  rect(ctx, 150, 71, 2, 16, "#b18c53");
-  rect(ctx, 144, 87, 14, 3, "#d5b367");
-  rect(ctx, 84, 130, 22, 8, "#27334a");
-  rect(ctx, 88, 137, 3, 5, "#3b4964");
-  rect(ctx, 99, 137, 3, 5, "#3b4964");
-
-  drawDesk(ctx, 198, 55, 104, 50, COLOR.cyan, true);
-  rect(ctx, 210, 119, 42, 3, "#8490a6");
-  rect(ctx, 212, 122, 37, 4, "#34415c");
-  rect(ctx, 265, 117, 20, 5, "#2b3750");
-  rect(ctx, 283, 114, 3, 7, COLOR.cyan);
-
-  drawServerRacks(ctx, time);
-  drawVmConsole(ctx, time);
-
-  // Corpus linguistics bench: a concordance screen, a microscope, and books.
-  rect(ctx, 42, 265, 90, 42, "#4b5a70");
-  rect(ctx, 46, 268, 82, 4, "#8390a6");
-  rect(ctx, 49, 307, 7, 10, "#33415a");
-  rect(ctx, 118, 307, 7, 10, "#33415a");
-  rect(ctx, 46, 257, 16, 4, "#b9923f");
-  rect(ctx, 48, 261, 14, 4, "#3a6780");
-  rect(ctx, 68, 250, 5, 15, "#c6d0de");
-  rect(ctx, 72, 250, 13, 4, "#c6d0de");
-  rect(ctx, 81, 253, 4, 11, "#8b9bb2");
-  rect(ctx, 65, 262, 20, 4, COLOR.gold);
-  drawCorpusScreen(ctx);
-  rect(ctx, 66, 276, 29, 3, "#c6d0de");
-  rect(ctx, 67, 279, 2, 11, "#c6d0de");
-  rect(ctx, 91, 279, 2, 11, "#c6d0de");
-
-  drawSdnCabinet(ctx, time);
-
-  drawKiosk(ctx, 286, 246, 104, COLOR.purple);
-  // Stools and a floor power junction are small landmarks, not colliders.
-  rect(ctx, 313, 319, 18, 5, "#38445d");
-  rect(ctx, 320, 324, 4, 6, "#59677e");
-  rect(ctx, 238, 300, 30, 15, "#131d2e");
-  outline(ctx, 238, 300, 30, 15, "#465571", 1);
-  rect(ctx, 243, 305, 20, 2, COLOR.cyan);
-  rect(ctx, 243, 309, 11, 2, COLOR.purple);
-
-  // Communication wall console and a distinct email indicator.
-  rect(ctx, 526, 253, 70, 44, "#485773");
-  rect(ctx, 530, 256, 62, 37, "#687891");
-  rect(ctx, 535, 260, 52, 22, "#0b111d");
-  rect(ctx, 538, 263, 46, 16, "#1b2940");
-  rect(ctx, 541, 266, 39, 2, COLOR.cyan);
-  rect(ctx, 541, 271, 28, 2, "#9eabc0");
-  rect(ctx, 541, 276, 34, 2, COLOR.cyan);
-  rect(ctx, 542, 285, 8, 4, COLOR.gold);
-  rect(ctx, 554, 285, 8, 4, COLOR.green);
-  rect(ctx, 566, 285, 8, 4, COLOR.purple);
-  const blink = Math.floor(time / 600) % 2 === 0;
-  rect(ctx, 577, 261, 4, 4, blink ? COLOR.green : "#43604c");
-
-  // Floor lamps finish the corners of each room.
-  for (const x of [34, 168, 436, 604]) {
-    rect(ctx, x, 354, 4, 10, "#c3a967");
-    rect(ctx, x - 3, 364, 10, 3, "#584a37");
-    rect(ctx, x - 5, 345, 14, 2, "#6e6149");
+  rect(ctx, x + 5, y + 2, 16, 1, C.sage);
+  standFor(ctx, x + 2, y + 6, 22);
+  monitor(ctx, x + 28, y - 18, 22, 24, "#101e33");
+  for (let bar = 0; bar < 5; bar += 1) {
+    const height = 3 + ((hash(bar, 9) + Math.floor(time / 500)) % 9);
+    rect(ctx, x + 31 + bar * 4, y + 2 - height, 3, height, [C.coral, C.gold, C.sage, C.teal, C.gold][bar]);
   }
+  standFor(ctx, x + 28, y + 6, 22);
+  rect(ctx, x + 14, y + 10, 24, 3, "#0b1020");
+  drawMug(ctx, x + 41, y + 4, C.gold);
 }
+
+function drawCorpusBench(ctx, s, time) {
+  const { x, y, width: w, height: h } = s;
+  shadow(ctx, x, y + h, w);
+  rect(ctx, x, y + 16, w, h - 16, "#29374f");
+  rect(ctx, x, y + 16, w, 2, C.woodDark);
+  const stacks = [[C.coral, C.cream, C.teal], [C.gold, C.plum, C.sage], [C.navy, C.coral, C.cream]];
+  for (let cubby = 0; cubby < 3; cubby += 1) {
+    const left = x + 3 + cubby * 29;
+    rect(ctx, left, y + 19, 26, 20, C.ink);
+    rect(ctx, left, y + 19, 26, 1, "#22314b");
+    stacks[cubby].forEach((color, row) => {
+      rect(ctx, left + 2 + row * 2, y + 36 - row * 4, 20 - row * 3, 3, color);
+      rect(ctx, left + 2 + row * 2, y + 36 - row * 4, 20 - row * 3, 1, "rgba(185, 225, 255, .25)");
+    });
+  }
+  rect(ctx, x + 37, y + 21, 5, 4, C.terracotta);
+  rect(ctx, x + 38, y + 18, 3, 3, C.leaf);
+  rect(ctx, x - 1, y, w + 2, 16, "#405777");
+  rect(ctx, x - 1, y, w + 2, 2, "#7395b3");
+  rect(ctx, x - 1, y + 14, w + 2, 2, C.wood);
+  // Concordance screen: a keyword highlighted in context.
+  monitor(ctx, x + 6, y - 26, 30, 24, "#1d2d33");
+  lines(ctx, x + 9, y - 23, [[0, 0, 6, "#8fb7d0"], [8, 0, 7, C.gold], [17, 0, 9, "#8fb7d0"],
+    [0, 4, 9, "#8fb7d0"], [11, 4, 7, C.gold], [20, 4, 6, "#8fb7d0"], [0, 8, 5, "#8fb7d0"], [7, 8, 7, C.gold],
+    [16, 8, 10, "#8fb7d0"], [0, 12, 12, "#8fb7d0"], [14, 12, 6, C.gold]]);
+  rect(ctx, x + 9, y - 8, 20, 2, C.coral);
+  standFor(ctx, x + 6, y - 2, 30);
+  // Sense-cluster screen: one word fanning out into two meanings.
+  monitor(ctx, x + 40, y - 26, 30, 24, "#1d2d33");
+  rect(ctx, x + 53, y - 22, 5, 4, C.gold);
+  rect(ctx, x + 55, y - 18, 1, 3, "#8fb7d0");
+  rect(ctx, x + 46, y - 15, 18, 1, "#8fb7d0");
+  rect(ctx, x + 46, y - 15, 1, 3, "#8fb7d0");
+  rect(ctx, x + 63, y - 15, 1, 3, "#8fb7d0");
+  rect(ctx, x + 43, y - 12, 8, 3, C.teal);
+  rect(ctx, x + 59, y - 12, 8, 3, C.plum);
+  rect(ctx, x + 45, y - 7, 5, 1, C.teal);
+  rect(ctx, x + 60, y - 7, 5, 1, C.plum);
+  standFor(ctx, x + 40, y - 2, 30);
+  rect(ctx, x + 30, y + 8, 26, 4, C.creamLight);
+  for (let key = 0; key < 10; key += 1) px(ctx, x + 31 + key * 2, y + 9, C.creamDark);
+  drawMug(ctx, x + 2, y + 4, C.coral);
+  rect(ctx, x + 3, y + (Math.floor(time / 500) % 2 ? 0 : 1), 1, 3, "rgba(185, 225, 255, .6)");
+  rect(ctx, x + 60, y + 5, 10, 8, C.creamLight);
+  rect(ctx, x + 62, y + 4, 9, 7, C.cream);
+  rect(ctx, x + 72, y + 4, 4, 6, C.teal);
+  rect(ctx, x + 73, y + 2, 1, 3, C.coral);
+  rect(ctx, x + 75, y + 2, 1, 3, C.gold);
+  rect(ctx, x + 76, y + 8, 11, 4, C.coral);
+  rect(ctx, x + 78, y + 5, 9, 3, C.navy);
+  rect(ctx, x + 79, y + 2, 7, 3, C.cream);
+}
+
+function drawSdnCabinet(ctx, s, time) {
+  const { x, y, width: w } = s;
+  const top = y - 24;
+  shadow(ctx, x, y + s.height, w);
+  rect(ctx, x, top, w, 50, "#243b59");
+  rect(ctx, x, top, w, 3, "#3e6384");
+  rect(ctx, x + 3, top + 4, w - 6, 30, "#10191a");
+  rect(ctx, x + 4, top + 5, w - 8, 28, "#0b1314");
+  // Topology: a controller above three switches, packets running on the links.
+  rect(ctx, x + 17, top + 7, 6, 4, C.plum);
+  rect(ctx, x + 19, top + 11, 2, 3, "#8fb7d0");
+  rect(ctx, x + 8, top + 14, 24, 1, "#8fb7d0");
+  for (const dx of [8, 19, 30]) rect(ctx, x + dx, top + 15, 1, 3, "#8fb7d0");
+  for (const dx of [6, 17, 28]) rect(ctx, x + dx, top + 18, 6, 3, C.teal);
+  const packet = Math.floor(time / 130) % 24;
+  rect(ctx, x + 8 + packet, top + 14, 2, 1, C.sage);
+  for (let led = 0; led < 6; led += 1) {
+    const on = Math.floor(time / 420 + led * 2) % 3 !== 0;
+    rect(ctx, x + 6 + led * 5, top + 25, 3, 2, on ? C.sage : "#33415c");
+  }
+  rect(ctx, x + 5, top + 29, w - 10, 1, "#3e6384");
+  rect(ctx, x + 3, top + 36, w - 6, 8, "#1b2e2e");
+  for (let port = 0; port < 8; port += 1) rect(ctx, x + 5 + port * 4, top + 38, 2, 2, port % 3 === 0 ? C.gold : "#3e6384");
+  for (const [dx, color] of [[6, C.coral], [13, C.gold], [20, C.sage], [27, C.coral]]) rect(ctx, x + dx, top + 40, 1, 7, color);
+  rect(ctx, x + 12, top + 44, 16, 6, C.cream);
+  glyphs(ctx, "SDN", x + 15, top + 45, C.walnutDark);
+  rect(ctx, x - 1, top + 46, w + 2, 4, "#141c1d");
+}
+
+function drawProjectKiosk(ctx, s, time) {
+  const { x, y, width: w, height: h } = s;
+  const top = y - 10;
+  shadow(ctx, x, y + h, w);
+  rect(ctx, x + 2, y + 44, w - 4, 10, "#162039");
+  rect(ctx, x + 2, y + 44, w - 4, 2, C.woodDark);
+  rect(ctx, x, top, w, 56, "#38234e");
+  rect(ctx, x, top, w, 12, "#632b67");
+  rect(ctx, x, top, w, 1, "#ff4fc8");
+  glyphs(ctx, "PROJECTS", x + Math.floor((w - 31) / 2), top + 3, C.amberLight);
+  for (let bulb = 0; bulb < 6; bulb += 1) {
+    const lit = (bulb + Math.floor(time / 300)) % 2 === 0;
+    rect(ctx, x + 4 + bulb * 4, top + 5, 2, 2, lit ? C.amberLight : C.amberDark);
+    rect(ctx, x + w - 6 - bulb * 4, top + 5, 2, 2, lit ? C.amberDark : C.amberLight);
+  }
+  rect(ctx, x + 6, top + 14, w - 12, 34, "#1c1a24");
+  rect(ctx, x + 9, top + 17, w - 18, 28, "#16222e");
+  const cards = [[C.coral, "#ed8acb"], [C.teal, "#63c2d4"], [C.gold, C.amberLight], [ACCENT.purple, "#d3b4ff"]];
+  cards.forEach(([color, light], index) => {
+    const left = x + 12 + index * 24;
+    rect(ctx, left, top + 20, 21, 19, color);
+    rect(ctx, left, top + 20, 21, 3, light);
+    rect(ctx, left + 3, top + 27, 15, 1, C.creamLight);
+    rect(ctx, left + 3, top + 30, 11, 1, C.creamLight);
+    rect(ctx, left + 3, top + 33, 13, 1, "rgba(4, 7, 19, .4)");
+  });
+  rect(ctx, x + 12, top + 41, 18, 2, C.focus);
+  rect(ctx, x, top + 48, w, 10, C.wood);
+  rect(ctx, x, top + 48, w, 2, C.woodLight);
+  for (const [dx, color] of [[12, C.coral], [20, C.gold], [28, C.sage], [36, C.teal]]) {
+    rect(ctx, x + dx, top + 52, 5, 4, C.woodDark);
+    rect(ctx, x + dx, top + 51, 5, 4, color);
+  }
+  rect(ctx, x + w - 34, top + 51, 2, 5, C.creamDark);
+  blob(ctx, x + w - 33, top + 50, 2, 2, C.coral);
+  rect(ctx, x + w - 20, top + 52, 8, 3, C.ink);
+  rect(ctx, x, top, 3, 56, "#a58aff");
+  rect(ctx, x + w - 3, top, 3, 56, "#38234e");
+}
+
+function drawCommunicationConsole(ctx, s, time) {
+  const { x, y, width: w, height: h } = s;
+  shadow(ctx, x, y + h, w);
+  rect(ctx, x, y + 14, w, h - 14, C.walnut);
+  rect(ctx, x, y + 14, w, 2, C.woodDark);
+  for (const left of [x + 3, x + 14]) {
+    rect(ctx, left, y + 17, 9, h - 20, C.wood);
+    rect(ctx, left, y + 17, 9, 1, "#48627e");
+    rect(ctx, left + 3, y + 22, 3, 1, C.brass);
+    rect(ctx, left + 3, y + 33, 3, 1, C.brass);
+  }
+  rect(ctx, x + 26, y + 17, 41, h - 20, C.ink);
+  rect(ctx, x + 26, y + 17, 41, 4, C.wood);
+  glyphs(ctx, "MAIL", x + 38, y + 16, C.creamLight);
+  for (let row = 0; row < 2; row += 1) {
+    for (let col = 0; col < 5; col += 1) {
+      const left = x + 28 + col * 8;
+      const top = y + 23 + row * 9;
+      rect(ctx, left, top, 7, 8, C.walnutDark);
+      if ((col + row) % 2 === 0) {
+        rect(ctx, left + 1, top + 1, 5, 6, C.creamLight);
+        rect(ctx, left + 1, top + 1, 5, 2, [C.coral, C.gold, C.teal][(col + row) % 3]);
+      }
+    }
+  }
+  rect(ctx, x - 1, y, w + 2, 14, "#40506d");
+  rect(ctx, x - 1, y, w + 2, 2, "#7796b6");
+  rect(ctx, x - 1, y + 12, w + 2, 2, "#23344e");
+  // Monitor with an envelope and an unread badge, retro phone, antenna.
+  monitor(ctx, x + 20, y - 20, 32, 19, "#1a2c35");
+  rect(ctx, x + 30, y - 15, 12, 8, C.creamLight);
+  for (let step = 0; step < 6; step += 1) {
+    px(ctx, x + 30 + step, y - 15 + step % 3, C.creamDark);
+    px(ctx, x + 41 - step, y - 15 + step % 3, C.creamDark);
+  }
+  rect(ctx, x + 40, y - 17, 4, 4, Math.floor(time / 600) % 2 === 0 ? C.coral : C.coralDark);
+  rect(ctx, x + 23, y - 17, 5, 1, ACCENT.cyan);
+  rect(ctx, x + 23, y - 13, 4, 1, "#8fb7d0");
+  standFor(ctx, x + 20, y - 1, 32);
+  rect(ctx, x + 4, y + 4, 10, 6, C.coral);
+  rect(ctx, x + 3, y + 2, 12, 3, C.coralDark);
+  rect(ctx, x + 6, y + 6, 4, 2, C.creamLight);
+  rect(ctx, x + 56, y - 15, 1, 15, C.woodLight);
+  rect(ctx, x + 54, y - 15, 5, 1, C.woodLight);
+  rect(ctx, x + 55, y - 18, 3, 3, Math.floor(time / 500) % 2 === 0 ? C.sage : C.sageDark);
+  rect(ctx, x + 54, y + 3, 12, 8, C.woodDark);
+  rect(ctx, x + 55, y + 4, 10, 6, C.wood);
+  blob(ctx, x + 60, y + 7, 2, 2, C.creamLight);
+  rect(ctx, x + 18, y + 4, 8, 7, C.creamLight);
+  rect(ctx, x + 18, y + 4, 8, 2, C.gold);
+  drawMug(ctx, x + 30, y + 6, C.teal);
+}
+
+const STATION_DRAWERS = Object.freeze({
+  "csio-desk": drawCsioDesk,
+  "developer-workstation": drawDeveloperWorkstation,
+  "server-racks": drawServerRacks,
+  "vm-center-console": drawVmConsole,
+  "corpus-bench": drawCorpusBench,
+  "sdn-cabinet": drawSdnCabinet,
+  "project-kiosk": drawProjectKiosk,
+  "communication-console": drawCommunicationConsole,
+});
+
+// Every depth-sorted object, keyed by the base line of its collision footprint.
+const PROPS = Object.freeze([
+  ...SCENERY.filter((item) => item.layer === "prop").map((item) => ({
+    id: item.id,
+    base: item.solid.y + item.solid.height,
+    draw: (ctx, time) => PROP_DRAWERS[item.kind](ctx, item, time),
+  })),
+  ...SOLID_OBJECTS.map((solid) => ({
+    id: solid.id,
+    base: solid.y + solid.height,
+    draw: (ctx, time) => STATION_DRAWERS[solid.id](ctx, solid, time),
+  })),
+].sort((a, b) => a.base - b.base));
+
+// ---- markers, player, hud -------------------------------------------------
 
 const KEY_E = Object.freeze(["111", "100", "110", "100", "111"]);
 
 function drawFocusFrame(ctx, target, time, reducedMotion) {
-  // Gold corner brackets around the object that E / Enter will use.
+  // Corner brackets around the object that E / Enter will use.
   const bright = reducedMotion || Math.floor(time / 320) % 2 === 0;
-  const color = bright ? COLOR.gold : "#c9a64e";
+  const color = bright ? C.focus : C.focusDim;
   const left = target.x - 3;
   const top = target.y - 3;
   const right = target.x + target.width + 3;
@@ -335,37 +1272,35 @@ function drawFocusFrame(ctx, target, time, reducedMotion) {
 function drawStationMarker(ctx, station, nearby, time, reducedMotion, visited) {
   const selected = nearby?.id === station.id;
   const pulse = reducedMotion ? 0 : Math.floor(time / 260) % 2;
-  const color = ACCENT[station.accent] ?? COLOR.purple;
+  const color = ACCENT[station.accent] ?? ACCENT.purple;
   const { target } = station;
   const x = Math.round(target.x + target.width / 2);
-  const baseY = Math.max(target.y + 14, 44);
+  const baseY = target.y + 8;
   if (selected) {
     drawFocusFrame(ctx, target, time, reducedMotion);
     // A keycap shows which key will use the object.
-    const keyTop = baseY - 30 - (pulse ? 2 : 0);
-    rect(ctx, x - 6, keyTop + 1, 12, 12, "#0b111d");
-    rect(ctx, x - 5, keyTop, 10, 11, COLOR.gold);
-    rect(ctx, x - 4, keyTop + 1, 8, 8, "#101724");
+    const keyTop = baseY - (pulse ? 2 : 0);
+    rect(ctx, x - 6, keyTop + 1, 12, 12, C.ink);
+    rect(ctx, x - 5, keyTop, 10, 11, C.focus);
+    rect(ctx, x - 4, keyTop + 1, 8, 8, C.walnutDark);
     KEY_E.forEach((line, row) => {
       for (let column = 0; column < line.length; column += 1) {
-        if (line[column] === "1") rect(ctx, x - 2 + column, keyTop + 2 + row, 1, 1, COLOR.white);
+        if (line[column] === "1") rect(ctx, x - 2 + column, keyTop + 2 + row, 1, 1, C.white);
       }
     });
     return;
   }
-  const y = baseY - 16;
-  rect(ctx, x - 4, y - 2, 8, 1, "#71809a");
-  rect(ctx, x - 5, y - 1, 10, 7, color);
-  rect(ctx, x - 3, y + 1, 6, 3, "#101724");
+  rect(ctx, x - 4, baseY - 2, 8, 1, C.creamDark);
+  rect(ctx, x - 5, baseY - 1, 10, 7, color);
+  rect(ctx, x - 3, baseY + 1, 6, 3, C.walnutDark);
   if (visited) {
     // Check mark: this file has already been opened.
-    // White on the dark screen stays visible on every marker colour.
-    rect(ctx, x - 2, y + 2, 1, 1, COLOR.white);
-    rect(ctx, x - 1, y + 3, 1, 1, COLOR.white);
-    rect(ctx, x, y + 2, 1, 1, COLOR.white);
-    rect(ctx, x + 1, y + 1, 1, 1, COLOR.white);
+    rect(ctx, x - 2, baseY + 2, 1, 1, C.white);
+    rect(ctx, x - 1, baseY + 3, 1, 1, C.white);
+    rect(ctx, x, baseY + 2, 1, 1, C.white);
+    rect(ctx, x + 1, baseY + 1, 1, 1, C.white);
   } else {
-    rect(ctx, x - 1, y + 2, 2, 1, color);
+    rect(ctx, x - 1, baseY + 2, 2, 1, color);
   }
 }
 
@@ -385,7 +1320,7 @@ function drawDust(ctx, player, time) {
     const spread = (index - 1) * 2;
     const x = footX - vx * phase * 11 + (vy !== 0 ? spread : 0) - size / 2;
     const y = footY - vy * phase * 9 + (vx !== 0 ? spread : 0) - size / 2;
-    rect(ctx, x, y, size, size, `rgba(170, 184, 208, ${alpha})`);
+    rect(ctx, x, y, size, size, `${C.dust}${alpha})`);
   }
 }
 
@@ -397,56 +1332,129 @@ const TAG_GLYPHS = Object.freeze({
   N: ["1001", "1101", "1011", "1001", "1001"],
   I: ["111", "010", "010", "010", "111"],
   L: ["1000", "1000", "1000", "1000", "1111"],
+  Y: ["1001", "1001", "0110", "0010", "0010"],
+  O: ["0110", "1001", "1001", "1001", "0110"],
+  U: ["1001", "1001", "1001", "1001", "0110"],
 });
-const TAG_TEXT = "DANIAL";
-const TAG_TEXT_WIDTH = [...TAG_TEXT].reduce((total, letter) => total + TAG_GLYPHS[letter][0].length + 1, -1);
-const TAG_WIDTH = TAG_TEXT_WIDTH + 6;
-
-function drawNameTag(ctx, player) {
-  const left = Math.round(player.x + 7 - TAG_WIDTH / 2);
+function drawNameTag(ctx, player, value = "DANIAL", color = C.sage) {
+  const width = [...value].reduce((total, letter) => total + TAG_GLYPHS[letter][0].length + 1, -1) + 6;
+  const left = Math.round(player.x + 7 - width / 2);
   const top = Math.round(player.y) - 19;
-  rect(ctx, left, top, TAG_WIDTH, 9, "rgba(11, 17, 29, .85)");
-  rect(ctx, left, top + 8, TAG_WIDTH, 1, COLOR.green);
+  rect(ctx, left, top, width, 9, C.nameTag);
+  rect(ctx, left, top + 8, width, 1, color);
   let cursor = left + 3;
-  for (const letter of TAG_TEXT) {
+  for (const letter of value) {
     const glyph = TAG_GLYPHS[letter];
     glyph.forEach((line, row) => {
       for (let column = 0; column < line.length; column += 1) {
-        if (line[column] === "1") rect(ctx, cursor + column, top + 2 + row, 1, 1, COLOR.white);
+        if (line[column] === "1") rect(ctx, cursor + column, top + 2 + row, 1, 1, C.white);
       }
     });
     cursor += glyph[0].length + 1;
   }
 }
 
-function drawPlayer(ctx, player, time, reducedMotion) {
-  if (!reducedMotion) drawDust(ctx, player, time);
-  drawPlayerSprite(ctx, player, time, reducedMotion);
-  drawNameTag(ctx, player);
-}
-
-function drawProgress(ctx, visitedCount, total) {
-  const done = visitedCount >= total;
-  text(ctx, `FILES ${visitedCount}/${total}`, 24, 4, done ? COLOR.gold : COLOR.white, 8);
-  for (let index = 0; index < total; index += 1) {
-    rect(ctx, 92 + index * 8, 6, 5, 5, index < visitedCount ? (done ? COLOR.gold : COLOR.green) : "#111827");
+function drawDanial(ctx, danial, time, reducedMotion) {
+  const clock = reducedMotion ? 0 : (danial.elapsed ?? time);
+  drawPlayerSprite(ctx, danial, clock, reducedMotion);
+  if (danial.talking || danial.moving || !danial.arrived) return;
+  const x = Math.round(danial.x);
+  const y = Math.round(danial.y);
+  const beat = reducedMotion ? 0 : Math.floor(clock / 420) % 2;
+  const activity = danial.activity.animation;
+  if (activity === "reading") {
+    rect(ctx, x + 1, y + 12, 13, 9, C.plumDark);
+    rect(ctx, x + 2, y + 13, 5, 6, C.creamLight);
+    rect(ctx, x + 8, y + 13, 5, 6, beat ? C.cream : C.creamLight);
+    rect(ctx, x + 3, y + 15, 3, 1, C.wood);
+    rect(ctx, x + 3, y + 17, 3, 1, C.wood);
+  } else if (activity === "coffee") {
+    // Raise the cup toward the face, then rest it near the chest.
+    rect(ctx, x + 9, y + 10 - beat * 3, 5, 6, C.coral);
+    rect(ctx, x + 14, y + 11 - beat * 3, 2, 3, C.coral);
+    rect(ctx, x + 10, y + 9 - beat * 3, 3, 1, C.creamLight);
+    rect(ctx, x + 8, y + 14 - beat * 3, 3, 2, "#dca57f");
+  } else {
+    // A handheld terminal provides visible typing/scanning feedback in every
+    // room without changing the furniture's collision footprint.
+    rect(ctx, x, y + 12, 14, 8, C.ink);
+    rect(ctx, x + 1, y + 13, 12, 5, C.tealDark);
+    rect(ctx, x + 2, y + 14, activity === "inspecting" ? 3 + beat * 5 : 7, 1, C.cyan);
+    rect(ctx, x + 3 + beat * 5, y + 17 - beat, 3, 2, "#dca57f");
   }
 }
 
-export function renderWorld(ctx, player, nearby, time = 0, reducedMotion = false, visited = new Set()) {
+function drawTalkBubble(ctx, danial, selected, time, reducedMotion) {
+  const x = Math.round(danial.x) + 21;
+  const y = Math.round(danial.y) - 8;
+  rect(ctx, x, y, 13, 9, C.walnutDark);
+  frame(ctx, x, y, 13, 9, selected ? C.cyan : C.brassDark);
+  px(ctx, x + 2, y + 9, C.cyan);
+  for (let dot = 0; dot < 3; dot += 1) {
+    const lit = reducedMotion || (Math.floor(time / 360) + dot) % 3 === 0;
+    rect(ctx, x + 3 + dot * 3, y + 4, 1, 1, lit ? C.cyan : C.tealDark);
+  }
+}
+
+// The file counter hangs on the corridor wall, left of the first doorway.
+function drawProgress(ctx, visitedCount, total) {
+  const done = visitedCount >= total;
+  const x = 20;
+  const y = 153;
+  rect(ctx, x, y, 54, 16, C.woodDark);
+  rect(ctx, x + 1, y + 1, 52, 14, C.walnutDark);
+  frame(ctx, x, y, 54, 16, C.brassDark);
+  text(ctx, `FILES ${visitedCount}/${total}`, x + 4, y + 2, done ? C.focus : C.creamLight, 8);
+  for (let index = 0; index < total; index += 1) {
+    rect(ctx, x + 5 + index * 8, y + 11, 5, 3, index < visitedCount ? (done ? C.focus : C.sage) : C.walnut);
+  }
+}
+
+export function renderWorld(ctx, player, nearby, time = 0, reducedMotion = false, visited = new Set(), scene = {}) {
   if (!ctx) return;
+  // Ambient animation (lamps, LEDs, dust motes, doors) all runs on this clock,
+  // which is pinned to zero when the user prefers reduced motion.
+  const ambient = reducedMotion ? 0 : time;
   ctx.save();
   ctx.imageSmoothingEnabled = false;
-  rect(ctx, 0, 0, WORLD.width, WORLD.height, COLOR.ink);
-  drawFloor(ctx);
+  rect(ctx, 0, 0, WORLD.width, WORLD.height, C.ink);
+  drawFloors(ctx);
+  for (const item of SCENERY) if (item.layer === "floor" && item.kind === "rug") drawRug(ctx, item);
+  drawNeonRails(ctx, ambient);
+  drawLampPools(ctx, ambient);
+  drawWallShadows(ctx);
   drawWalls(ctx);
-  drawInteriorWalls(ctx);
-  drawDoors(ctx, reducedMotion ? 0 : time);
-  drawTerminalObjects(ctx, reducedMotion ? 0 : time);
+  drawDoors(ctx, ambient, scene.doors);
+  for (const room of ROOMS) drawRoomSign(ctx, room);
+  for (const item of SCENERY) if (item.layer === "wall") WALL_DRAWERS[item.kind](ctx, item, ambient);
+  for (const item of SCENERY) if (item.layer === "floor" && item.kind === "light") drawLight(ctx, item, ambient);
+
+  // Both people and the furniture share one stable depth sort. An occupied
+  // chair must remain behind its seated visitor even when its base is lower.
+  const feet = player.y + PLAYER_SIZE.height;
+  const ordered = PROPS.map((prop) => prop.id === player.seat?.id ? { ...prop, base: feet - 0.5 } : prop);
+  ordered.push({ id: "visitor", base: feet, draw: () => {
+    if (!reducedMotion) drawDust(ctx, player, time);
+    if (scene.danial) drawVisitorSprite(ctx, player, time, reducedMotion);
+    else drawPlayerSprite(ctx, player, time, reducedMotion);
+  } });
+  if (scene.danial) ordered.push({ id: "danial", base: scene.danial.y + PLAYER_SIZE.height,
+    draw: () => drawDanial(ctx, scene.danial, ambient, reducedMotion) });
+  ordered.sort((a, b) => a.base - b.base);
+  for (const item of ordered) item.draw(ctx, ambient);
+
   for (const station of INTERACTABLES) {
     drawStationMarker(ctx, station, nearby, time, reducedMotion, visited.has(station.panel));
   }
+  if (nearby?.kind === "seat") {
+    if (player.seat) drawFocusFrame(ctx, nearby.target, time, reducedMotion);
+    else drawStationMarker(ctx, nearby, nearby, time, reducedMotion, false);
+  }
   drawProgress(ctx, PANEL_IDS.filter((id) => visited.has(id)).length, PANEL_IDS.length);
-  drawPlayer(ctx, player, time, reducedMotion);
+  drawNameTag(ctx, player, scene.danial ? "YOU" : "DANIAL", scene.danial ? C.magenta : C.sage);
+  if (scene.danial) {
+    drawNameTag(ctx, scene.danial, "DANIAL", C.cyan);
+    drawTalkBubble(ctx, scene.danial, nearby?.kind === "npc", ambient, reducedMotion);
+  }
   ctx.restore();
 }

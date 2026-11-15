@@ -1,71 +1,68 @@
-# DANIAL.EXE — Portfolio Setup & Project Guide
+# DANIAL.EXE — Danial’s Neon District
 
-A lightweight, original pixel-art portfolio for Danial Ebrazeh. Explore a small software-engineering office, interact with its terminals, or use Quick Navigation and the complete readable profile below the game.
+A game-first, static cyberpunk pixel-art portfolio. Explore a six-room neon district, access portfolio terminals, or open any file directly from the district journal. Built with native HTML, CSS, canvas and JavaScript; no runtime dependencies, external fonts, APIs, package installation, or build step are required.
 
-## Portfolio
+The playable experience uses dark alloy floors and steel walls, cyan/magenta light rails, geometric circuit panels, rainy night-skyline windows, glowing terminals and matching dark HUD, journal and file dialogs. Neon particles, rain and rail activity share the reduced-motion-aware ambient clock. The separate readable editorial portfolio retains its original presentation.
 
-Danial Ebrazeh is the Chief Software & Information Officer (CSIO) at MOBIC, a Computer Engineering undergraduate, and a backend-focused full-stack software engineer. The portfolio presents software and IT leadership, engineering interests, public GitHub projects, and research without inventing company details or undisclosed research information.
+## Entrances
 
-- Leadership: software engineering leadership, architecture, technical planning, IT strategy and coordination, workflow management, delivery, technology evaluation, and alignment with business requirements.
-- Backend: Python, FastAPI, C#, ASP.NET Core, RESTful APIs, architecture, authentication and authorization, API integration.
-- Frontend: Vue.js, JavaScript, TypeScript, HTML, CSS.
-- Data: SQL, relational databases, NoSQL, database design, modeling, and processing.
-- AI: PyTorch, machine learning, deep learning, and NLP.
-- Embedded and IoT: STM32, Arduino, ATmega, ARM-based systems, embedded C/C++, sensor integration, and IoT development.
-- Research: “The impact of linguistic data and corpus-based tools on teaching lexically ambiguous words to non-Persian speakers” and ongoing Software-Defined Networking (SDN) research (details confidential).
-- Contact: [danialebrazeh@gmail.com](mailto:danialebrazeh@gmail.com) · [GitHub profile](https://github.com/Danial-EBR2002)
+- `index.html` (the homepage): the cyberpunk pixel-art district. Uses `office.css`, `src/office.js`, the shared world/renderer/avatar/input modules, and `src/ui.js`.
+- `portfolio.html`: the preserved readable editorial portfolio. Uses its existing `styles.css` and `src/main.js`, including project filters, native details and mobile navigation.
+- `office.html`: a backwards-compatible entrance that redirects to the game homepage, preserving query parameters and hash destinations when JavaScript is enabled. Its native fallback links also reach both experiences.
+- `README.md`: the separate GitHub profile surface, not the portfolio homepage.
 
-## Features and controls
+## Playing
 
-- Original canvas-drawn pixel-art environment; all artwork is local and created in source.
-- Explore Mode: focus/click the map and move with WASD or arrow keys; press E or Enter next to a highlighted object, or click it.
-- Six walled rooms joined by a corridor, each with one doorway (CSIO office, engineering, infrastructure / VM Center, research lab, project terminal, communications). Walls and objects both block movement; walls also block interaction.
-- Eight usable objects: each is touched (within 12 px of its footprint) rather than approached at a fixed spot, shows gold corner brackets and an E key cap when in reach, and opens its portfolio file. The Corpus Linguistics Bench and SDN Network Board open Research Lab at their own entry, and the VM Center Inventory console opens Quest Log at the VM Center card.
-- Touch movement pad and Interact button on smaller screens.
-- Quick Navigation opens each portfolio file without moving the character.
-- Native accessible dialog panels close with Escape and return focus to their opener.
-- The full professional profile remains present as readable page content; gameplay is never required.
-- A hand-drawn pixel-art avatar of Danial (dark swept-back hair, full beard, dark green tee) with four facings, a four-frame walk cycle, an idle bob, and a name tag. The sprite lives in `src/sprite.js` as editable character grids.
-- Discovery progress: opened stations get a check mark on the map, in the Office Directory, and in a FILES n/6 counter (six portfolio files; several objects can share a file).
-- Collision detection, map bounds, footstep dust, and restrained animated monitor/server indicators.
-- Honors the operating system’s reduced-motion preference; no external fonts, runtime assets, APIs, or backend are required.
-- Selected project links are from public repositories on the actual GitHub account; the VM Center Inventory card is an internal university tool and deliberately has no link (it uses `note` instead of `url` in `src/portfolio-data.js`). Descriptions are grounded in their published READMEs; the page does not request the GitHub API at runtime.
+Enter the district to start. You control a separate helmeted visitor; Danial is an independent character. Move with WASD or arrow keys while the canvas is focused. Walk up to a highlighted object and press E or Enter (or tap Interact) to open its portfolio file. Click nearby objects to interact directly. Phones and touch devices get a directional pad and interaction button, plus a player-follow camera rather than a miniature whole map.
+
+Walk up to a chair, armchair, stool, floor cushion or sofa and press E/Enter (or tap Interact) to sit. A short ease-in animation lowers the avatar onto the seat with bent knees and resting hands. Interact again to stand and return to the exact safe spot where you approached. Movement is locked during seating; pause and journal menus preserve the pose. Reduced motion skips the transition and freezes the seated foot swing. Seats do not count as portfolio discoveries.
+
+Danial’s daily routine follows the visitor’s browser-local clock (shown in the HUD): **08:00 inclusive to 15:00 exclusive** is his CSIO shift. After hours he chooses another room/activity in five-minute slots, avoids immediately repeating the same activity, and walks through real collision-safe paths instead of teleporting when his schedule changes. He types on a terminal, reads, inspects systems or takes a coffee break. These are in-game activities, not live availability claims. Pausing or opening a menu/conversation freezes his movement; the clock remains real, and the routine catches up on resume.
+
+Walk near Danial and press E/Enter, click him, or tap Interact to talk. The game-style dialogue offers owner-authored personal topics: introduction, personality, off-work interests, CSIO work and future ambitions. It is not an AI chat or a message sent to Danial. Talking does not discover files. Choosing a file link from a topic opens the existing real portfolio file and updates progress normally. Personality and interests have no unrelated file link.
+
+Conversations start in Persian with proper RTL layout. The فارسی / English controls switch only the dialogue, preserve the selected topic and remember the language for the current page visit. The game shell and readable portfolio remain English. Number keys 1–5 (including Persian/Arabic digits), arrow navigation, native Enter/Escape and the F file shortcut work alongside pointer/touch controls. Personal dialogue text and translations live in `src/conversations.js`; the voice is friendly, confident and thoughtful, with gentle sarcasm rather than forced jokes. The CEO role is explicitly a future ambition, not a current title.
+
+All six doors slide open as a character approaches. Closed/opening doors gate entry; keep walking toward one to enter after it opens. Occupants keep it open, and it closes after they leave. Both Danial and the visitor use these doors. Reduced motion snaps door transitions without disabling movement.
+
+J opens/closes the journal. Escape closes an open portfolio dialog, returns from the journal, or pauses/resumes the game. The pause menu preserves the player’s position and discoveries. Progress counts six unique files, not repeated stations: the NLP and SDN stations share the research file, and the VM Center console shares the projects file. The identity file is available separately and does not increase that count. Progress lasts for the current page visit; reloading starts a new exploration.
+
+The HUD reports the current room, nearby interactions and six-file discovery progress. Native dialogs preserve Escape dismissal and focus restoration. Research and VM Center stations highlight their specific topics. Reduced motion freezes ambient animation and the avatar’s idle/walk animation without disabling movement.
+
+## Content and fallbacks
+
+Public project URLs are preserved. VM Center Inventory remains an internal university tool with no public repository. Undisclosed SDN research stays confidential. Complete project descriptions, technologies and notes are present in the initial HTML, not dependent on an API or script.
+
+With JavaScript disabled, the homepage exposes the complete readable file archive and a route to `portfolio.html`. The readable portfolio’s native mobile menu and project-detail disclosures work without JavaScript; project filtering is progressive enhancement.
 
 ## Local preview
 
-Requirements: Node.js 20+ with the built-in test runner and Python 3 (for the static preview server). No package installation is needed.
+Requirements: Node.js 20+ and Python 3.
 
 ```sh
-python -m http.server 4173
+python -m http.server 4173 --bind 127.0.0.1
 ```
 
-Open `http://localhost:4173` in a browser. Serve the project over HTTP rather than opening `index.html` as a file, because the JavaScript uses native ES modules.
+Open `http://127.0.0.1:4173/` for the game, `/portfolio.html` to read, or `/office.html` for the compatible game entrance. Use HTTP rather than `file://` for ES modules. Relative asset links support repository-subpath hosting such as GitHub Pages.
 
-## Tests
+## Verification
 
 ```sh
-npm test
+npm run test
 npm run check
 ```
 
-The automated suite covers map bounds, object collision, cardinal and normalized-diagonal movement, walls and doorways, collision-aware reachability from the spawn point to every room and object, reach/facing/wall-blocking rules for interaction, station-to-panel and topic mapping, and idle-sprite/reduced-motion behavior. Browser QA should additionally cover keyboard/touch input, dialogs and focus restoration, every direct-navigation panel, responsive layout, project/email links, refresh behavior, and reduced motion.
+Tests cover route/asset safety, static content fidelity, editorial filters, start/pause/resume and journal state, dialogs/topic focus/discoveries, camera bounds, world collisions, station reachability, deterministic artwork and reduced-motion rendering. Browser QA separately exercises desktop/tablet/phone layouts, including 320px, keyboard and touch gameplay, file navigation, native dialog focus, motion preferences and JavaScript-disabled fallback.
 
-## Customization
+## Editing
 
-- Edit portfolio copy and section structure in `index.html`.
-- Update public project descriptions and links in `src/portfolio-data.js`. Keep project claims grounded in the linked repository.
-- Adjust rooms, walls, doors, objects (`SOLID_OBJECTS`, `INTERACTABLES`), movement speed, and world bounds in `src/world.js`; the renderer draws walls and doors from that same data, so keep new object art aligned with its `target` rectangle.
-- Modify hand-drawn room tiles and sprites in `src/renderer.js`; the internal canvas is 640 × 400 pixels.
-- Input bindings and touch controls live in `src/input.js`; dialog and mode behavior live in `src/ui.js`.
-- Palette, pixel borders, responsive breakpoints, focus styles, and reduced-motion styles are in `styles.css`.
+- Game shell and fallback archive: `index.html`.
+- Game frames, HUD, journal, dialogs and responsive rules: `office.css`.
+- Game bootstrap, camera and pointer-to-world mapping: `src/office.js`.
+- Shared room/scenery/collision/station data: `src/world.js`.
+- Pixel studio artwork: `src/renderer.js`; avatar artwork/walk cycle: `src/sprite.js`.
+- Dialogs, journal, start/resume, location and discoveries: `src/ui.js`.
+- Readable portfolio content and presentation: `portfolio.html`, `styles.css`, `src/main.js`.
+- Complete project metadata: `src/portfolio-data.js`. Keep both initial HTML archives synchronized with descriptions, technologies, exact URLs and internal-project notes; regression tests check fidelity.
 
-## GitHub Pages deployment
-
-This is a static site with relative CSS, JavaScript, and favicon paths, so it works both at a user root and in a repository subpath.
-
-1. Push the site files to the intended GitHub repository’s `main` branch.
-2. On GitHub, open **Settings → Pages**.
-3. Under **Build and deployment**, choose **Deploy from a branch**, select `main` and the repository root (`/`), then save.
-4. Wait for GitHub Pages to finish its deployment and open the published URL shown in Settings → Pages. Confirm the map, styles, favicon, and project links load there.
-
-This profile repository can also serve the portfolio as its repository Pages site; the user profile page remains a separate GitHub surface with this Markdown README linking to the site.
+Local verification does not deploy, commit or push anything.

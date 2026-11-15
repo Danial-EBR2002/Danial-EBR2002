@@ -3,145 +3,84 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0D1117">
+  <meta name="theme-color" content="#070b14">
   <meta name="description" content="Danial Ebrazeh — Chief Software &amp; Information Officer (CSIO) at MOBIC, backend-focused software engineer, and Computer Engineering undergraduate. Explore the DANIAL.EXE CSIO Terminal.">
   <meta property="og:title" content="DANIAL.EXE — Danial Ebrazeh, CSIO at MOBIC">
   <meta property="og:description" content="A playable pixel-art portfolio for software and IT leadership at MOBIC, engineering, research, and real projects.">
   <meta property="og:type" content="website">
-  <title>DANIAL.EXE — Danial Ebrazeh | CSIO at MOBIC</title>
+  <title>Danial’s Neon District — Cyberpunk Pixel Portfolio</title>
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
-  <link rel="stylesheet" href="./styles.css">
-  <script type="module" src="./src/main.js"></script>
+  <link rel="stylesheet" href="./office.css">
+  <script type="module" src="./src/office.js"></script>
 </head>
-<body>
-  <a class="skip-link" href="#professional-archive">Skip the game and go to the complete portfolio</a>
-  <div class="site-shell" id="top">
-    <header class="site-header">
-      <a class="brand" href="#top" aria-label="DANIAL.EXE, return to top">
-        <span class="brand-mark" aria-hidden="true">DE</span>
-        <span class="brand-name">DANIAL<span class="brand-dot">.</span>EXE</span>
-        <span class="brand-caption">CSIO TERMINAL</span>
-      </a>
-      <nav class="site-nav" aria-label="Portfolio sections">
-        <a href="#command-center">Command Center</a>
-        <a href="#tech-inventory">Tech Inventory</a>
-        <a href="#quest-log">Quest Log</a>
-        <a href="#research-lab">Research Lab</a>
-        <a href="#communication-terminal">Contact</a>
+<body data-experience="game" data-theme="cyberpunk">
+  <a class="skip-link" href="./portfolio.html">Skip the game. Read the portfolio.</a>
+  <div class="game-shell" id="top">
+    <header class="game-header">
+      <a class="game-brand" href="./index.html" aria-label="Danial’s Neon District, restart"><span class="brand-icon" aria-hidden="true">d_</span><span>DANIAL.EXE<small>PERSONAL TERMINAL // NEON DISTRICT</small></span></a>
+      <nav class="game-nav" aria-label="Game navigation">
+        <button id="explore-mode-button" type="button" data-mode="explore" data-enter-world aria-controls="explore-mode" aria-pressed="true">Play</button>
+        <button id="quick-mode-button" type="button" data-mode="quick" aria-controls="quick-mode" aria-pressed="false">Journal <kbd>J</kbd></button>
+        <a href="./portfolio.html">Read portfolio <span aria-hidden="true">↗</span></a>
       </nav>
     </header>
-
-    <main id="main-content">
-      <section class="hero" aria-labelledby="hero-title">
-        <div class="hero-copy">
-          <p class="eyebrow"><span class="status-led" aria-hidden="true"></span> PLAYER PROFILE <span class="eyebrow-divider">/</span> SYSTEM ONLINE</p>
-          <h1 id="hero-title">Danial Ebrazeh<span class="hero-title-role">Chief Software &amp; Information Officer (CSIO) at MOBIC</span></h1>
-          <p class="hero-summary">Backend-focused software engineer and Computer Engineering undergraduate working across software architecture, enterprise systems, emerging technologies, and interdisciplinary research in NLP and Software-Defined Networking.</p>
-          <div class="hero-actions">
-            <a class="button button-primary" href="#command-deck">Enter the world <span aria-hidden="true">↘</span></a>
-            <a class="button button-secondary" href="#professional-archive">View complete profile</a>
+    <main class="game-main" id="main-content">
+      <section class="stage" id="explore-mode" aria-label="Danial’s playable cyberpunk district">
+        <canvas id="game-canvas" width="640" height="400" tabindex="0" aria-label="A neon-lit cyberpunk pixel-art district. You control a visitor. Use WASD or arrow keys to walk, E or Enter to talk to Danial, interact or sit; interact again to stand. Doors open when you approach. J for the journal, and Escape to pause. On phones, use the movement buttons below." aria-describedby="controls-help">The interactive studio needs JavaScript and canvas. Read the complete portfolio below or visit the readable portfolio.</canvas>
+        <div class="scene-hud">
+          <div class="location-card"><span class="hud-label">CURRENT SECTOR</span><strong id="game-location">District hallway</strong><span class="location-dot" aria-hidden="true"></span></div>
+          <div class="quest-card"><span class="hud-label">ACCESS THE ARCHIVE</span><div class="quest-progress"><strong id="file-progress-count">0 / 6</strong><span>files discovered</span></div><div class="progress-track" id="file-progress-track" role="progressbar" aria-label="Portfolio files discovered" aria-valuemin="0" aria-valuemax="6" aria-valuenow="0"><span id="file-progress-bar"></span></div><p id="quest-message">Six files. One signal. Explore.</p><p class="npc-presence" id="danial-presence">Danial · checking the local clock…</p><time class="world-clock" id="world-clock" aria-label="Visitor’s local time"></time></div>
+        </div>
+        <div class="player-card"><canvas id="player-portrait" width="24" height="36" aria-hidden="true"></canvas><span><strong>You · Visitor</strong><small>FIND DANIAL · E / ENTER TO TALK</small></span></div>
+        <div class="interaction-prompt" id="interaction-prompt" hidden aria-hidden="true"></div>
+        <button class="pause-button" type="button" data-pause-world aria-label="Pause and show the start menu">Ⅱ <span>Pause</span> <kbd>Esc</kbd></button>
+        <section class="start-screen" id="start-screen" aria-labelledby="start-title">
+          <div class="welcome-card pixel-panel">
+            <div class="welcome-topline"><span class="tiny-star" aria-hidden="true">✦</span> PERSONAL TERMINAL // LOCAL SESSION <span aria-hidden="true">✦</span></div>
+            <p class="welcome-kicker">SOFTWARE · SYSTEMS · SIGNAL</p>
+            <h1 id="start-title">Danial’s<br><span>neon district.</span></h1>
+            <p id="start-copy">You’re a visitor in Danial’s district. Meet him at the CSIO desk from 8 AM–3 PM on your local clock, or find him exploring the other rooms after hours.</p>
+            <a class="pixel-button primary-button" href="#explore-mode" data-enter-world><span aria-hidden="true">▶</span> <span id="start-action">Enter the district</span></a>
+            <button class="welcome-journal" type="button" data-mode="quick">Just browsing? Open the journal <span aria-hidden="true">↗</span></button>
+            <div class="welcome-foot"><span><kbd>WASD</kbd> WALK</span><span><kbd>E</kbd> INTERACT</span><span>OR USE TOUCH CONTROLS</span></div>
           </div>
-        </div>
-        <div class="hero-facts" aria-label="Professional focus">
-          <div class="hero-fact"><span>ROLE</span><strong>CSIO at MOBIC</strong></div>
-          <div class="hero-fact"><span>ENGINEERING</span><strong>Backend-focused full-stack</strong></div>
-          <div class="hero-fact"><span>EDUCATION</span><strong>Computer Engineering undergraduate</strong></div>
-          <div class="hero-fact"><span>RESEARCH</span><strong>NLP · SDN</strong></div>
-        </div>
+        </section>
+        <section class="file-menu pixel-panel" id="quick-mode" hidden aria-labelledby="journal-title">
+          <header class="journal-heading"><div><p class="hud-label">THE DISTRICT JOURNAL</p><h2 id="journal-title">The personal archive.</h2><p>Every file, without the walk.</p></div><button class="pixel-button" type="button" data-close-journal aria-label="Close journal">Back <span aria-hidden="true">×</span></button></header>
+          <div class="journal-files">
+            <a class="quick-tile" href="#player-profile" data-open-panel="player-profile"><span class="quick-index">00</span><span class="quick-copy"><strong class="quick-title">Player profile</strong><span class="quick-description">The person behind the pixels</span></span><span class="quick-arrow" aria-hidden="true">↗</span></a>
+            <a class="quick-tile" href="#command-center" data-open-panel="command-center"><span class="quick-index">01</span><span class="quick-copy"><strong class="quick-title">The CSIO desk</strong><span class="quick-description">Leadership &amp; technology strategy</span></span><span class="quick-arrow" aria-hidden="true">↗</span></a>
+            <a class="quick-tile" href="#tech-inventory" data-open-panel="tech-inventory"><span class="quick-index">02</span><span class="quick-copy"><strong class="quick-title">Developer’s desk</strong><span class="quick-description">Engineering skills &amp; tools</span></span><span class="quick-arrow" aria-hidden="true">↗</span></a>
+            <a class="quick-tile" href="#server-room" data-open-panel="server-room"><span class="quick-index">03</span><span class="quick-copy"><strong class="quick-title">The server room</strong><span class="quick-description">Backend &amp; systems thinking</span></span><span class="quick-arrow" aria-hidden="true">↗</span></a>
+            <a class="quick-tile" href="#research-lab" data-open-panel="research-lab" data-focus="nlp"><span class="quick-index">04</span><span class="quick-copy"><strong class="quick-title">The research bench</strong><span class="quick-description">NLP &amp; corpus linguistics</span></span><span class="quick-arrow" aria-hidden="true">↗</span></a>
+            <a class="quick-tile" href="#research-lab" data-open-panel="research-lab" data-focus="sdn"><span class="quick-index">04</span><span class="quick-copy"><strong class="quick-title">The network board</strong><span class="quick-description">Software-Defined Networking</span></span><span class="quick-arrow" aria-hidden="true">↗</span></a>
+            <a class="quick-tile" href="#quest-log" data-open-panel="quest-log"><span class="quick-index">05</span><span class="quick-copy"><strong class="quick-title">The project shelf</strong><span class="quick-description">Selected software projects</span></span><span class="quick-arrow" aria-hidden="true">↗</span></a>
+            <a class="quick-tile" href="#quest-log" data-open-panel="quest-log" data-focus="vm-center"><span class="quick-index">05</span><span class="quick-copy"><strong class="quick-title">VM Center</strong><span class="quick-description">An internal university project</span></span><span class="quick-arrow" aria-hidden="true">↗</span></a>
+            <a class="quick-tile" href="#communication-terminal" data-open-panel="communication-terminal"><span class="quick-index">06</span><span class="quick-copy"><strong class="quick-title">Say hello</strong><span class="quick-description">Email &amp; GitHub</span></span><span class="quick-arrow" aria-hidden="true">↗</span></a>
+          </div>
+          <footer class="journal-footer"><span>Access files here or find the terminals in the district.</span><a href="./portfolio.html">The readable version ↗</a></footer>
+        </section>
       </section>
-
-      <section class="command-deck panel-frame" id="command-deck" aria-labelledby="command-deck-title">
-        <div class="deck-heading">
-          <div>
-            <p class="eyebrow">WORLD INTERFACE <span class="eyebrow-divider">/</span> BUILD 01</p>
-            <h2 id="command-deck-title">The CSIO Terminal</h2>
-          </div>
-          <div class="mode-switch" role="group" aria-label="Choose a navigation mode">
-            <button class="mode-button is-active" id="explore-mode-button" type="button" data-mode="explore" aria-controls="explore-mode" aria-pressed="true">Explore Mode</button>
-            <button class="mode-button" id="quick-mode-button" type="button" data-mode="quick" aria-controls="quick-mode" aria-pressed="false">Quick Navigation</button>
-          </div>
-        </div>
-
-        <div class="mode-panel" id="explore-mode">
-          <div class="explore-layout">
-            <div class="game-column">
-              <div class="screen-bar">
-                <span><span class="screen-dot" aria-hidden="true"></span> ENGINEERING OFFICE <span class="screen-separator">//</span> LIVE MAP</span>
-                <span class="screen-resolution">640 × 400 PX</span>
-              </div>
-              <div class="canvas-frame">
-                <canvas id="game-canvas" width="640" height="400" tabindex="0" aria-label="Top-down pixel-art engineering office with six walled rooms joined by a corridor. Focus here and use WASD or arrow keys to move; walk up to a highlighted object and press E or Enter to open it." aria-describedby="controls-help">
-                  An interactive pixel-art office map. Use Quick Navigation below to reach every portfolio section without the game.
-                </canvas>
-                <div class="interaction-prompt" id="interaction-prompt" hidden aria-hidden="true"></div>
-              </div>
-              <div class="game-controls" id="controls-help">
-                <p class="keyboard-hint"><span class="control-label">MOVE</span> <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> <span class="hint-or">or</span> <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd><span class="hint-gap"></span><span class="control-label">INTERACT</span> <kbd>E</kbd> <span class="hint-or">/</span> <kbd>Enter</kbd></p>
-                <div class="touch-controls" aria-label="Touch movement controls">
-                  <div class="dpad" role="group" aria-label="Move character">
-                    <button class="dpad-button dpad-up" type="button" data-move="up" aria-label="Move up">▲</button>
-                    <button class="dpad-button dpad-left" type="button" data-move="left" aria-label="Move left">◀</button>
-                    <button class="dpad-button dpad-down" type="button" data-move="down" aria-label="Move down">▼</button>
-                    <button class="dpad-button dpad-right" type="button" data-move="right" aria-label="Move right">▶</button>
-                  </div>
-                  <button class="button button-interact" type="button" data-interact>Interact <span aria-hidden="true">↗</span></button>
-                </div>
-              </div>
-              <p class="game-status" id="game-status" role="status" aria-live="polite">Click the map, then explore with the keyboard. Your full profile is available below.</p>
-            </div>
-
-            <aside class="world-sidebar" aria-label="World map and direct access">
-              <div class="sidebar-heading">
-                <span class="mini-label">OFFICE DIRECTORY</span>
-                <span class="map-coordinate" aria-hidden="true">MAP 01</span>
-              </div>
-              <p class="sidebar-copy">Walk through the doors, step up to a highlighted object and press <kbd>E</kbd> (or click it), or open any station directly.</p>
-              <ul class="station-list">
-                <li><span class="station-marker marker-purple" aria-hidden="true"></span><button type="button" data-open-panel="command-center">CSIO Desk <span>01</span></button></li>
-                <li><span class="station-marker marker-cyan" aria-hidden="true"></span><button type="button" data-open-panel="tech-inventory">Developer Workstation <span>02</span></button></li>
-                <li><span class="station-marker marker-green" aria-hidden="true"></span><button type="button" data-open-panel="server-room">Server Racks <span>03</span></button></li>
-                <li><span class="station-marker marker-gold" aria-hidden="true"></span><button type="button" data-open-panel="research-lab" data-focus="nlp">Corpus Linguistics Bench <span>04</span></button></li>
-                <li><span class="station-marker marker-cyan" aria-hidden="true"></span><button type="button" data-open-panel="research-lab" data-focus="sdn">SDN Network Board <span>04</span></button></li>
-                <li><span class="station-marker marker-green" aria-hidden="true"></span><button type="button" data-open-panel="quest-log" data-focus="vm-center">VM Center Inventory <span>05</span></button></li>
-                <li><span class="station-marker marker-purple" aria-hidden="true"></span><button type="button" data-open-panel="quest-log">Project Terminal <span>05</span></button></li>
-                <li><span class="station-marker marker-cyan" aria-hidden="true"></span><button type="button" data-open-panel="communication-terminal">Communication Terminal <span>06</span></button></li>
-              </ul>
-              <div class="sidebar-progress">
-                <div class="progress-row"><span>FILES OPENED</span><strong id="file-progress-count">0 / 6</strong></div>
-                <div class="progress-track" id="file-progress-track" role="progressbar" aria-label="Portfolio files opened" aria-valuemin="0" aria-valuemax="6" aria-valuenow="0"><span id="file-progress-bar"></span></div>
-              </div>
-              <div class="sidebar-foot"><span class="tiny-led" aria-hidden="true"></span> LOCAL NAVIGATION AVAILABLE</div>
-            </aside>
-          </div>
-        </div>
-
-        <div class="mode-panel quick-mode-panel" id="quick-mode" hidden>
-          <div class="quick-intro">
-            <p class="eyebrow">DIRECT ACCESS <span class="eyebrow-divider">/</span> NO MOVEMENT REQUIRED</p>
-            <h3>Choose a terminal</h3>
-            <p>Open any portfolio file directly. The complete profile also remains available as readable page content below.</p>
-          </div>
-          <div class="quick-grid">
-            <button class="quick-tile" type="button" data-open-panel="player-profile"><span class="quick-index">00</span><span class="quick-title">Player Profile</span><span class="quick-description">Identity &amp; introduction</span><span class="quick-arrow" aria-hidden="true">↗</span></button>
-            <button class="quick-tile" type="button" data-open-panel="command-center"><span class="quick-index">01</span><span class="quick-title">Command Center</span><span class="quick-description">CSIO leadership &amp; strategy</span><span class="quick-arrow" aria-hidden="true">↗</span></button>
-            <button class="quick-tile" type="button" data-open-panel="tech-inventory"><span class="quick-index">02</span><span class="quick-title">Tech Inventory</span><span class="quick-description">Skills, tools &amp; domains</span><span class="quick-arrow" aria-hidden="true">↗</span></button>
-            <button class="quick-tile" type="button" data-open-panel="server-room"><span class="quick-index">03</span><span class="quick-title">Server Room</span><span class="quick-description">Backend &amp; systems engineering</span><span class="quick-arrow" aria-hidden="true">↗</span></button>
-            <button class="quick-tile" type="button" data-open-panel="research-lab"><span class="quick-index">04</span><span class="quick-title">Research Lab</span><span class="quick-description">NLP, corpus linguistics &amp; SDN</span><span class="quick-arrow" aria-hidden="true">↗</span></button>
-            <button class="quick-tile" type="button" data-open-panel="quest-log"><span class="quick-index">05</span><span class="quick-title">Quest Log</span><span class="quick-description">Selected projects</span><span class="quick-arrow" aria-hidden="true">↗</span></button>
-            <button class="quick-tile" type="button" data-open-panel="communication-terminal"><span class="quick-index">06</span><span class="quick-title">Communication Terminal</span><span class="quick-description">Email &amp; GitHub</span><span class="quick-arrow" aria-hidden="true">↗</span></button>
-          </div>
-        </div>
-      </section>
-
+    </main>
+    <footer class="control-dock">
+      <div class="desktop-controls" id="controls-help"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd> MOVE</span><span><kbd>E</kbd> / <kbd>Enter</kbd> INTERACT</span><span><kbd>J</kbd> JOURNAL</span></div>
+      <p class="game-status" id="game-status">Terminal online. The district is yours to explore.</p>
+      <div class="touch-controls" aria-label="Touch game controls"><div class="dpad" role="group" aria-label="Move character"><button class="dpad-button dpad-up" type="button" data-move="up" aria-label="Move up">▲</button><button class="dpad-button dpad-left" type="button" data-move="left" aria-label="Move left">◀</button><button class="dpad-button dpad-down" type="button" data-move="down" aria-label="Move down">▼</button><button class="dpad-button dpad-right" type="button" data-move="right" aria-label="Move right">▶</button></div><button class="pixel-button interact-button" type="button" data-interact><span aria-hidden="true">✦</span> Interact <kbd>E</kbd></button></div>
+    </footer>
+  </div>
+  <noscript><div class="fallback-note pixel-panel"><h1>Welcome to Danial’s neon district.</h1><p>The game needs JavaScript, but the portfolio doesn’t. All files are available below.</p><a href="./portfolio.html">Visit the readable portfolio ↗</a></div><style>.game-shell{display:none}</style></noscript>
       <section class="archive-section" id="professional-archive" aria-labelledby="archive-title">
         <div class="archive-heading">
           <div>
-            <p class="eyebrow">COMPLETE PROFESSIONAL PROFILE <span class="eyebrow-divider">/</span> ALWAYS ACCESSIBLE</p>
-            <h2 id="archive-title">Portfolio Archive</h2>
+            <p class="eyebrow">02 <span class="eyebrow-divider">/</span> THE READABLE VERSION</p>
+            <h2 id="archive-title">The portfolio files</h2>
           </div>
-          <p class="archive-note">No quest required. Read, browse, and follow the links directly.</p>
+          <p class="archive-note">The complete portfolio. No game required.</p>
         </div>
 
+        <nav class="archive-nav" aria-label="Browse the complete portfolio">
+          <a href="#player-profile">About</a><a href="#command-center">Leadership</a><a href="#tech-inventory">Skills</a><a href="#server-room">Systems</a><a href="#quest-log">Projects</a><a href="#research-lab">Research</a><a href="#communication-terminal">Contact <span aria-hidden="true">↗</span></a>
+        </nav>
         <div class="archive-grid">
           <section class="archive-panel archive-profile" id="player-profile" aria-labelledby="profile-heading">
             <header class="archive-panel-heading"><span class="archive-file">FILE 00 / IDENTITY</span><h2 id="profile-heading">Player Profile</h2></header>
@@ -184,11 +123,16 @@
           </section>
 
           <section class="archive-panel archive-projects" id="quest-log" aria-labelledby="projects-heading">
-            <header class="archive-panel-heading"><span class="archive-file">FILE 05 / PUBLIC REPOSITORIES</span><h2 id="projects-heading">Quest Log</h2></header>
+            <header class="archive-panel-heading"><span class="archive-file">FILE 05 / SELECTED PROJECTS</span><h2 id="projects-heading">Quest Log</h2></header>
             <div class="archive-panel__body">
               <p>Selected projects, mostly public repositories from <a class="inline-link" data-profile-url href="https://github.com/Danial-EBR2002" target="_blank" rel="noopener noreferrer">github.com/Danial-EBR2002</a>. Descriptions are based on each repository’s published information; the VM Center project is an internal university tool without a public repository.</p>
-              <div class="project-grid" id="project-grid" aria-live="polite"></div>
-              <noscript><p>JavaScript is disabled. Browse the public repositories on the <a class="inline-link" href="https://github.com/Danial-EBR2002">GitHub profile</a>.</p></noscript>
+              <div class="project-grid" id="project-grid">
+                <article class="project-card" data-focus="vm-center"><h3>VM Center Inventory</h3><p>A role-based web inventory for the VM Center of Chamran University. It tracks the center&#x27;s virtual machines — name, power state, DNS name, IP address, ESXi host, vCenter, usage, OS, sensitivity level, and support details — from the center&#x27;s Excel workbooks. Readers can search, filter, inspect, and export the shared inventory; editors can update records and import workbooks, with role checks enforced on the server. Persian text is supported.</p><div class="project-tags" aria-label="Technologies and topics"><span class="project-tag">React</span><span class="project-tag">TypeScript</span><span class="project-tag">Express</span><span class="project-tag">SQLite</span><span class="project-tag">Excel import/export</span></div><p class="project-note">Built for the VM Center of Chamran University · no public repository</p></article>
+                <article class="project-card"><h3>Error Graph</h3><p>An open-source, graph-first debugging platform that reconstructs how failures propagate across browser requests, APIs, services, and database errors. Its README describes browser and Node instrumentation, trace-context propagation, event correlation, PostgreSQL storage, and an interactive incident graph.</p><div class="project-tags" aria-label="Technologies and topics"><span class="project-tag">TypeScript</span><span class="project-tag">PostgreSQL</span><span class="project-tag">W3C Trace Context</span><span class="project-tag">React Flow</span></div><a class="project-link" href="https://github.com/Danial-EBR2002/Error-Graph" target="_blank" rel="noopener noreferrer">Open Error-Graph repository ↗</a></article>
+                <article class="project-card"><h3>Spooky Author Attribution</h3><p>A BERT-based NLP project for classifying text excerpts by H. P. Lovecraft, Edgar Allan Poe, or Mary Shelley, using the Spooky Author dataset supplemented with public literary texts.</p><div class="project-tags" aria-label="Technologies and topics"><span class="project-tag">Python</span><span class="project-tag">PyTorch</span><span class="project-tag">BERT</span><span class="project-tag">NLP</span></div><a class="project-link" href="https://github.com/Danial-EBR2002/Spooky-Author-Attribution" target="_blank" rel="noopener noreferrer">Open Spooky-Author-Attribution repository ↗</a></article>
+                <article class="project-card"><h3>N-Queens Visualizer</h3><p>A Pygame visualizer for the N-Queens problem with an exact backtracking solver and a genetic-algorithm approach, plus an adjustable board size.</p><div class="project-tags" aria-label="Technologies and topics"><span class="project-tag">Python</span><span class="project-tag">Pygame</span><span class="project-tag">Backtracking</span><span class="project-tag">Genetic algorithm</span></div><a class="project-link" href="https://github.com/Danial-EBR2002/n-queen" target="_blank" rel="noopener noreferrer">Open n-queen repository ↗</a></article>
+                <article class="project-card"><h3>BattleGrid · Tank Battle</h3><p>A turn-based Pygame tank duel on a 15 × 15 grid, with AI-controlled tanks, obstacles, power-ups, and a shrinking safe zone.</p><div class="project-tags" aria-label="Technologies and topics"><span class="project-tag">Python</span><span class="project-tag">Pygame</span><span class="project-tag">Game AI</span></div><a class="project-link" href="https://github.com/Danial-EBR2002/Tank-battle" target="_blank" rel="noopener noreferrer">Open Tank-battle repository ↗</a></article>
+              </div>
             </div>
           </section>
 
@@ -215,18 +159,9 @@
           </section>
         </div>
       </section>
-    </main>
-
-    <footer class="site-footer">
-      <a class="footer-brand" href="#top">DANIAL<span class="brand-dot">.</span>EXE</a>
-      <p>Engineering reliable systems. Connecting software with technology strategy.</p>
-      <a href="#professional-archive">Back to complete profile ↑</a>
-    </footer>
-  </div>
-
   <dialog class="info-dialog" id="info-dialog" aria-labelledby="dialog-title" aria-describedby="dialog-kicker">
     <div class="dialog-frame">
-      <div class="dialog-topline"><span class="dialog-system"><span class="tiny-led" aria-hidden="true"></span> FILE OPEN</span><button class="dialog-close" type="button" data-close-dialog aria-label="Close panel">CLOSE <span aria-hidden="true">×</span></button></div>
+      <div class="dialog-topline"><span class="dialog-system"><span class="tiny-led" aria-hidden="true"></span> <span data-dialog-system-label>TERMINAL SESSION</span></span><button class="dialog-close" type="button" autofocus data-close-dialog aria-label="Close panel"><span data-dialog-close-label>CLOSE</span> <span aria-hidden="true">×</span></button></div>
       <p class="eyebrow dialog-kicker" id="dialog-kicker">CSIO TERMINAL / PROFILE FILE</p>
       <h2 id="dialog-title">Player Profile</h2>
       <div class="dialog-content" id="dialog-content"></div>

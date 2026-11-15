@@ -1,63 +1,63 @@
-import { WORLD, findNearbyInteractable, createPlayerState, stationAt, stepPlayer } from "./world.js";
-import { renderWorld } from "./renderer.js";
-import { createInputController } from "./input.js";
-import { createPortfolioUI } from "./ui.js";
+export const PROJECT_FILTERS = Object.freeze(["all", "systems", "research", "experiments"]);
 
-const canvas = document.getElementById("game-canvas");
-const context = canvas?.getContext("2d", { alpha: false });
-const ui = createPortfolioUI();
-
-if (!canvas || !context) {
-  ui.announce("The pixel map is unavailable in this browser. Use Quick Navigation or the complete profile below.");
-} else {
-  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  let player = createPlayerState();
-  let nearby = null;
-  let previousTime = 0;
-  let frameId = 0;
-  const input = createInputController(canvas, () => ui.openNearby());
-
-  function animate(now) {
-    const elapsed = previousTime === 0 ? 0 : Math.min(now - previousTime, 50);
-    previousTime = now;
-    if (ui.getMode() === "explore" && !document.querySelector("dialog[open]")) {
-      player = stepPlayer(player, input.getDirection(), elapsed);
-      nearby = findNearbyInteractable(player);
-      ui.setNearby(nearby);
-      renderWorld(context, player, nearby, now, reducedMotion.matches, ui.getVisited());
-    }
-    frameId = window.requestAnimationFrame(animate);
+export function filterProjectCards(cards, requestedFilter = "all") {
+  const filter = PROJECT_FILTERS.includes(requestedFilter) ? requestedFilter : "all";
+  let visible = 0;
+  for (const card of cards) {
+    card.hidden = filter !== "all" && card.dataset.category !== filter;
+    if (!card.hidden) visible += 1;
   }
-
-  // Mouse and touch users can click an object directly; it opens when the
-  // character is next to it, otherwise the status line says to walk closer.
-  function worldPoint(event) {
-    const bounds = canvas.getBoundingClientRect();
-    return {
-      x: (event.clientX - bounds.left) * (WORLD.width / bounds.width),
-      y: (event.clientY - bounds.top) * (WORLD.height / bounds.height),
-    };
-  }
-  function onCanvasClick(event) {
-    const point = worldPoint(event);
-    const station = stationAt(point.x, point.y);
-    if (!station) return;
-    if (nearby?.id === station.id) ui.openNearby();
-    else ui.announce(`Walk up to the ${station.label} to use it.`);
-  }
-  function onCanvasMove(event) {
-    const point = worldPoint(event);
-    canvas.style.cursor = stationAt(point.x, point.y) ? "pointer" : "";
-  }
-  canvas.addEventListener("click", onCanvasClick);
-  canvas.addEventListener("pointermove", onCanvasMove);
-
-  frameId = window.requestAnimationFrame(animate);
-  window.addEventListener("pagehide", (event) => {
-    if (event.persisted) return;
-    window.cancelAnimationFrame(frameId);
-    canvas.removeEventListener("click", onCanvasClick);
-    canvas.removeEventListener("pointermove", onCanvasMove);
-    input.dispose();
-  });
+  return { filter, visible };
 }
+
+export function initPortfolio(root = document) {
+  const cards = [...root.querySelectorAll("[data-project-card]")];
+  const buttons = [...root.querySelectorAll("[data-project-filter]")];
+  const grid = root.getElementById("project-grid");
+  const result = root.getElementById("project-result");
+  const filters = root.getElementById("project-filters");
+  const menu = root.getElementById("mobile-menu");
+
+  function selectFilter(requestedFilter) {
+    const { filter, visible } = filterProjectCards(cards, requestedFilter);
+    if (grid) grid.dataset.filter = filter;
+    for (const button of buttons) {
+      button.setAttribute("aria-pressed", String(button.dataset.projectFilter === filter));
+    }
+    if (result) result.textContent = `${visible} ${visible === 1 ? "project" : "projects"} / ${filter === "all" ? "all work" : filter}`;
+  }
+
+  for (const button of buttons) {
+    button.addEventListener("click", () => selectFilter(button.dataset.projectFilter));
+  }
+  if (filters && cards.length) filters.hidden = false;
+  selectFilter("all");
+
+  // Native details keeps the mobile menu usable even without JavaScript.
+  for (const link of menu?.querySelectorAll("a") ?? []) {
+    link.addEventListener("click", () => { menu.open = false; });
+  }
+  menu?.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || !menu.open) return;
+    menu.open = false;
+    menu.querySelector("summary")?.focus();
+  });
+
+  const links = [...root.querySelectorAll("[data-section-link]")];
+  if (typeof IntersectionObserver !== "undefined") {
+    const observer = new IntersectionObserver((entries) => {
+      const visible = entries.filter((entry) => entry.isIntersecting);
+      if (!visible.length) return;
+      const id = visible[0].target.id;
+      for (const link of links) {
+        if (link.getAttribute("href") === `#${id}`) link.setAttribute("aria-current", "location");
+        else link.removeAttribute("aria-current");
+      }
+    }, { rootMargin: "-10% 0px -65% 0px" });
+    for (const section of root.querySelectorAll("[data-observed-section]")) observer.observe(section);
+    globalThis.addEventListener("pagehide", (event) => { if (!event.persisted) observer.disconnect(); }, { once: true });
+  }
+  return { selectFilter };
+}
+
+if (typeof document !== "undefined") initPortfolio();
