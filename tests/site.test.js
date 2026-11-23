@@ -89,6 +89,14 @@ test("progressive enhancement retains native menus and details with scripts off"
   assert.ok(!page.includes("document.write"));
 });
 
+test("the static portfolio index links to the work, expertise and research landmarks in order", () => {
+  const index = page.match(/<nav class="hero-index" aria-label="Portfolio index">([\s\S]*?)<\/nav>/)?.[1];
+  assert.ok(index);
+  const targets = [...index.matchAll(/href="#([^"]+)"/g)].map((match) => match[1]);
+  assert.deepEqual(targets, ["quest-log", "tech-inventory", "research-lab"]);
+  for (const target of targets) assert.match(page, new RegExp(`<section[^>]*id="${target}"[^>]*aria-labelledby=`));
+});
+
 test("controller wires filter buttons, counts and selected state without dependencies", () => {
   const projects = cards();
   const buttons = PROJECT_FILTERS.map((filter) => ({ dataset: { projectFilter: filter }, attributes: {}, setAttribute(key, value) { this.attributes[key] = value; }, addEventListener(type, fn) { this[type] = fn; } }));
