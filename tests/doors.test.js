@@ -1,13 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { DOORS, PLAYER_SIZE, MAX_FRAME_MS, createPlayerState, stepPlayer } from "../src/world.js";
+import { CORRIDOR, DOORS, PLAYER_SIZE, MAX_FRAME_MS, createPlayerState, stepPlayer } from "../src/world.js";
 import {
   DOOR_OPEN_MS, DOOR_HOLD_MS, DOOR_PASSABLE_OPENNESS, createDoorStates, normalizeDoorStates,
   advanceDoors, stepThroughDoors, doorPanelRects,
 } from "../src/doors.js";
 
 const STEP = MAX_FRAME_MS;
-const isTop = (door) => DOORS.indexOf(door) < 3;
+const isTop = (door) => door.y < CORRIDOR.y;
 const centeredX = (door) => door.x + (door.width - PLAYER_SIZE.width) / 2;
 // Corridor-side spot, 8px (<= 12) from the door footprint, centred in the doorway.
 const corridorSpot = (door) => ({ x: centeredX(door), y: isTop(door) ? door.y + door.height + 8 : door.y - PLAYER_SIZE.height - 8 });
@@ -29,7 +29,7 @@ function run(states, actors, totalMs, stepMs = STEP, reduced = false) {
 test("createDoorStates returns one closed entry per DOORS descriptor", () => {
   const states = createDoorStates();
   assert.equal(states.length, DOORS.length);
-  assert.equal(DOORS.length, 6);
+  assert.equal(DOORS.length, 7);
   states.forEach((state, index) => assert.deepEqual(state, { room: DOORS[index].room, openness: 0, holdMs: 0 }));
   assert.ok(DOOR_OPEN_MS > 200 && DOOR_OPEN_MS < 400);
   assert.notEqual(createDoorStates()[0], createDoorStates()[0]);

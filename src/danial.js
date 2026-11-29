@@ -12,13 +12,15 @@ import {
 
 // Danial is the studio's resident NPC. He works at the CSIO desk from 08:00
 // (inclusive) to 15:00 (exclusive) in the visitor's local time, every day.
-// Outside those hours he wanders between the other five stations, re-picking
-// once per five-minute calendar slot and never repeating the activity he just
-// did. Everything here is pure: the caller supplies the date, the random
+// He games from midnight to 02:00, sleeps until 07:00, and otherwise wanders
+// between five stations, re-picking once per five-minute calendar slot without
+// repeating the activity he just did. The caller supplies the date, the random
 // source and (optionally) the movement function, so tests are deterministic.
 
 export const DANIAL_WORK_START_HOUR = 8;
 export const DANIAL_WORK_END_HOUR = 15;
+export const DANIAL_SLEEP_START_HOUR = 2;
+export const DANIAL_WAKE_HOUR = 7;
 export const DANIAL_SLOT_MINUTES = 5;
 export const DANIAL_SLOT_MS = DANIAL_SLOT_MINUTES * 60 * 1000;
 export const DANIAL_MAX_FRAME_MS = 50;
@@ -27,7 +29,7 @@ export const DANIAL_NAV_STEP = 4;
 // Pose values the renderer can switch on. "walking" is used for every
 // traveling state; the others (the descriptors' `animation`) only appear once
 // Danial has arrived.
-export const DANIAL_POSES = Object.freeze(["walking", "typing", "reading", "inspecting", "coffee"]);
+export const DANIAL_POSES = Object.freeze(["walking", "typing", "reading", "inspecting", "coffee", "gaming", "sleeping"]);
 
 const ACTIVITY_DEFS = Object.freeze([
   { stationId: "csio-desk", label: "CSIO / planning", activity: "typing", work: true },
@@ -36,6 +38,8 @@ const ACTIVITY_DEFS = Object.freeze([
   { stationId: "corpus-bench", label: "Reading research", activity: "reading", work: false },
   { stationId: "project-kiosk", label: "Reviewing projects", activity: "reading", work: false },
   { stationId: "communication-console", label: "Coffee break", activity: "coffee", work: false },
+  { stationId: "gaming-desk", label: "Playing games", activity: "gaming", work: false, scheduledOnly: true },
+  { stationId: "bedroom-bed", label: "Sleeping until 07:00", activity: "sleeping", work: false, scheduledOnly: true },
 ]);
 
 function stationById(id) {
@@ -64,6 +68,7 @@ export const DANIAL_ACTIVITIES = Object.freeze(ACTIVITY_DEFS.map((def) => {
     label: def.label,
     animation: def.activity,
     work: def.work,
+    scheduledOnly: def.scheduledOnly ?? false,
   };
   // `goal` resolves lazily (it needs the navigation graph) and is
   // non-enumerable so spreading or deep-comparing descriptors stays cheap.
@@ -75,7 +80,9 @@ export const DANIAL_ACTIVITIES = Object.freeze(ACTIVITY_DEFS.map((def) => {
 }));
 
 const WORK_ACTIVITY = DANIAL_ACTIVITIES.find((item) => item.work);
-const WANDER_ACTIVITIES = Object.freeze(DANIAL_ACTIVITIES.filter((item) => !item.work));
+const GAMING_ACTIVITY = DANIAL_ACTIVITIES.find((item) => item.animation === "gaming");
+const SLEEP_ACTIVITY = DANIAL_ACTIVITIES.find((item) => item.animation === "sleeping");
+const WANDER_ACTIVITIES = Object.freeze(DANIAL_ACTIVITIES.filter((item) => !item.work && !item.scheduledOnly));
 
 // ---------------------------------------------------------------- schedule
 
@@ -122,9 +129,12 @@ function unitRandom(random) {
   return Math.min(Math.max(value, 0), 1 - Number.EPSILON);
 }
 
-// Work hours always return the CSIO desk (and never consume `random`).
-// Otherwise one of the five other activities, excluding `previousId`.
+// Fixed nighttime/work periods never consume random or exclude their current
+// activity. Only the ordinary wandering slots avoid repeating `previousId`.
 export function getDanialActivity(date, random = Math.random, previousId = "") {
+  const hour = toDate(date)?.getHours();
+  if (hour >= 0 && hour < DANIAL_SLEEP_START_HOUR) return GAMING_ACTIVITY;
+  if (hour >= DANIAL_SLEEP_START_HOUR && hour < DANIAL_WAKE_HOUR) return SLEEP_ACTIVITY;
   if (isDanialWorkTime(date)) return WORK_ACTIVITY;
   const choices = WANDER_ACTIVITIES.filter((item) => item.id !== previousId);
   return choices[Math.floor(unitRandom(random) * choices.length)];
@@ -366,7 +376,14 @@ function withStatus(state) {
   };
 }
 
+export function isDanialSleeping(state) {
+  return state?.arrived === true && state.activity?.animation === "sleeping";
+}
+
 function box(actor) {
+  // While in bed the body/interaction is on the bed, not an invisible obstacle
+  // on the safe floor position retained for navigation after waking.
+  if (isDanialSleeping(actor)) return { ...stationById(actor.activity.id) };
   return { x: actor.x, y: actor.y, width: PLAYER_SIZE.width, height: PLAYER_SIZE.height };
 }
 
@@ -382,6 +399,7 @@ function centerDistance(a, b) {
 // Conversation turns the resident toward the visitor, without touching his
 // position, route or schedule. Keep the original heading for the safe resume.
 export function startDanialConversation(state, visitor) {
+  if (isDanialSleeping(state)) return state;
   if (!Number.isFinite(visitor?.x) || !Number.isFinite(visitor?.y)) return state;
   const coincident = state.x === visitor.x && state.y === visitor.y;
   return {
@@ -537,12 +555,15 @@ export function advanceDanial(state, date, elapsedMs, { player = null, move = st
 
 // Interaction descriptor shaped like the stations and seats in world.js.
 export function danialAction(state) {
-  const target = { x: state.x, y: state.y, width: PLAYER_SIZE.width, height: PLAYER_SIZE.height };
+  const { x, y, width, height } = box(state);
+  const target = { x, y, width, height };
+  const sleeping = isDanialSleeping(state);
   return {
     id: "danial",
     kind: "npc",
     label: "Danial",
-    actionLabel: "Talk to Danial",
+    actionLabel: sleeping ? "Sleeping until 07:00" : "Talk to Danial",
+    ...(sleeping ? { sleeping: true } : {}),
     accent: "cyan",
     target,
     footprint: { ...target },

@@ -136,7 +136,7 @@ test("phone camera keeps native-sized pixels and follows the player within the w
   assert.ok(phone.height >= 200);
   const tablet = getWorldView(736, 870, createPlayerState());
   assert.ok(tablet.width < WORLD.width, "portrait tablets also follow the player instead of letterboxing a small map");
-  for (const player of [createPlayerState(26, 30), createPlayerState(), createPlayerState(590, 340)]) {
+  for (const player of [createPlayerState(26, 30), createPlayerState(), createPlayerState(590, 340), createPlayerState(773, 111)]) {
     const view = getWorldView(390, 500, player);
     assert.ok(view.x >= 0 && view.x + view.width <= WORLD.width);
     assert.ok(view.y >= 0 && view.y + view.height <= WORLD.height);

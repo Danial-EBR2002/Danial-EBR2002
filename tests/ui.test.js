@@ -410,6 +410,23 @@ test("NPC presence reports traveling and the real local clock without changing d
   assert.equal(ui.openConversation({ id: "unknown" }), false);
 });
 
+test("sleeping presence reports the wake time and does not open a conversation", (t) => {
+  const { ui, get } = fixture(t);
+  ui.enterWorld();
+  const npc = { id: "danial", arrived: true, activity: { label: "Sleeping until 07:00", animation: "sleeping" } };
+  ui.setNearby({ id: "danial", kind: "npc", sleeping: true, label: "Danial", actionLabel: "Sleeping until 07:00" });
+  ui.setDanial(npc, new Date(2026, 0, 15, 3));
+  assert.match(get("interaction-prompt").textContent, /Sleeping until 07:00/);
+  assert.match(get("game-status").textContent, /Let him rest/);
+  assert.doesNotMatch(get("game-status").textContent, /to talk/);
+  assert.equal(get("danial-presence").textContent, "Danial · Sleeping until 07:00");
+  assert.equal(ui.openConversation(npc), false);
+  assert.equal(get("info-dialog").open, false);
+  assert.equal(ui.isPlaying(), true);
+  assert.equal(ui.getVisited().size, 0);
+  assert.equal(ui.openConversation({ ...npc, arrived: false }), true, "still awake while walking to bed");
+});
+
 test("conversation goodbye restores canvas focus without discovering a file", (t) => {
   const { ui, get, root } = fixture(t);
   ui.enterWorld();

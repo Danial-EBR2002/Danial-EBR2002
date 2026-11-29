@@ -6,11 +6,13 @@ import {
   advanceDanial,
   createDanial,
   danialAction,
+  danialBox,
   danialSlotKey,
   getDanialActivity,
   getDanialGoal,
   getDanialNavigation,
   isDanialWorkTime,
+  isDanialSleeping,
   startDanialConversation,
   endDanialConversation,
 } from "../src/danial.js";
@@ -31,9 +33,12 @@ const at = (day, h, m = 0, s = 0, ms = 0) => new Date(day[0], day[1], day[2], h,
 const MAX_STEP = PLAYER_SPEED * 0.05 + 1e-6;
 const boom = () => { throw new Error("random must not be consumed"); };
 const IDS = DANIAL_ACTIVITIES.map((item) => item.id);
+const WANDER_IDS = DANIAL_ACTIVITIES.filter((item) => !item.work && !item.scheduledOnly).map((item) => item.id);
+const dateFor = (id, day = SUNDAY) => at(day, id === "gaming-desk" ? 0 : id === "bedroom-bed" ? 2 : id === "csio-desk" ? 9 : 20, 5);
 
 // A random value that makes getDanialActivity pick `target` at a night time.
 function randomFor(target, previousId = "") {
+  if (!WANDER_IDS.includes(target)) return boom;
   for (let step = 0; step < 10; step += 1) {
     const value = (step + 0.5) / 10;
     if (getDanialActivity(at(SUNDAY, 20), () => value, previousId).id === target) return () => value;
@@ -73,7 +78,7 @@ test("work hours are 08:00 inclusive to 15:00 exclusive on every day of the week
 
 test("activity descriptors are frozen and expose renderer fields", () => {
   assert.ok(Object.isFrozen(DANIAL_ACTIVITIES));
-  assert.equal(DANIAL_ACTIVITIES.length, 6);
+  assert.equal(DANIAL_ACTIVITIES.length, 8);
   assert.deepEqual(DANIAL_ACTIVITIES.map((item) => [item.id, item.label, item.animation]), [
     ["csio-desk", "CSIO / planning", "typing"],
     ["developer-workstation", "Coding", "typing"],
@@ -81,12 +86,14 @@ test("activity descriptors are frozen and expose renderer fields", () => {
     ["corpus-bench", "Reading research", "reading"],
     ["project-kiosk", "Reviewing projects", "reading"],
     ["communication-console", "Coffee break", "coffee"],
+    ["gaming-desk", "Playing games", "gaming"],
+    ["bedroom-bed", "Sleeping until 07:00", "sleeping"],
   ]);
   assert.deepEqual(new Set(DANIAL_ACTIVITIES.map((item) => item.room)), new Set(ROOMS.map((room) => room.id)));
   for (const item of DANIAL_ACTIVITIES) {
     assert.ok(Object.isFrozen(item));
     assert.equal(item.stationId, item.id);
-    assert.ok(["typing", "inspecting", "reading", "coffee"].includes(item.animation));
+    assert.ok(["typing", "inspecting", "reading", "coffee", "gaming", "sleeping"].includes(item.animation));
     assert.ok(DANIAL_POSES.includes(item.animation));
     assert.deepEqual({ x: item.goal.x, y: item.goal.y }, getDanialGoal(item.id));
   }
@@ -102,7 +109,8 @@ test("random choice never repeats the previous activity and never picks work off
       assert.notEqual(picked.id, "csio-desk");
       seen.add(picked.id);
     }
-    assert.equal(seen.size, previous === "csio-desk" ? 5 : 4);
+    assert.equal(seen.size, WANDER_IDS.includes(previous) ? 4 : 5);
+    assert.ok([...seen].every((id) => WANDER_IDS.includes(id)), "nighttime activities are scheduled-only");
   }
   // Out-of-range / invalid random values still select something valid.
   for (const value of [-1, 2, NaN, Infinity, undefined]) {
@@ -116,6 +124,73 @@ test("slot keys are calendar-based five minute slots", () => {
   assert.notEqual(danialSlotKey(at(SUNDAY, 20, 0)), danialSlotKey(at(MONDAY, 20, 0)));
   assert.equal(danialSlotKey(at(SUNDAY, 20, 5)), danialSlotKey(at(SUNDAY, 20, 9)));
   assert.equal(danialSlotKey(new Date(NaN)), "");
+});
+
+test("gaming is midnight–02:00 and sleeping is 02:00–07:00 in local time", () => {
+  for (const day of [SUNDAY, MONDAY]) {
+    for (const previous of IDS) {
+      assert.equal(getDanialActivity(at(day, 0), boom, previous).id, "gaming-desk");
+      assert.equal(getDanialActivity(at(day, 1, 59, 59, 999), boom, previous).id, "gaming-desk");
+      assert.equal(getDanialActivity(at(day, 2), boom, previous).id, "bedroom-bed");
+      assert.equal(getDanialActivity(at(day, 6, 59, 59, 999), boom, previous).id, "bedroom-bed");
+    }
+    for (const date of [at(day, 7), at(day, 7, 59, 59, 999), at(day, 15), at(day, 23, 59, 59, 999)]) {
+      for (const random of [0, 0.25, 0.5, 0.75, 1]) assert.ok(WANDER_IDS.includes(getDanialActivity(date, () => random).id));
+    }
+  }
+});
+
+test("nighttime slots stay at the same activity without random re-rolls", () => {
+  for (const [start, end, id, pose] of [[0, 2, "gaming-desk", "gaming"], [2, 7, "bedroom-bed", "sleeping"]]) {
+    let state = createDanial(at(SUNDAY, start), boom);
+    const position = [state.x, state.y];
+    for (let minute = start * 60; minute < end * 60; minute += 5) {
+      state = advanceDanial(state, at(SUNDAY, 0, minute), 50, { random: boom });
+      assert.equal(state.activity.id, id);
+      assert.equal(state.pose, pose);
+      assert.equal(state.arrived, true);
+      assert.deepEqual([state.x, state.y], position);
+    }
+  }
+});
+
+test("midnight, bedtime and wake-up reroute on foot, including real sliding doors", async () => {
+  const { advanceDoors, createDoorStates, stepThroughDoors } = await import("../src/doors.js");
+  let state = createDanial(at(SUNDAY, 23, 55), randomFor("corpus-bench"));
+  let doors = createDoorStates();
+  let bedroomOpened = false;
+  for (const [date, id] of [[at(MONDAY, 0), "gaming-desk"], [at(MONDAY, 2), "bedroom-bed"], [at(MONDAY, 7), "developer-workstation"]]) {
+    const before = state;
+    const options = { random: id === "developer-workstation" ? randomFor(id) : boom,
+      move: (actor, direction, elapsed) => {
+        doors = advanceDoors(doors, [actor], elapsed);
+        bedroomOpened ||= doors.find((door) => door.room === "bedroom").openness === 1;
+        return stepThroughDoors(actor, direction, elapsed, doors);
+      } };
+    state = advanceDanial(state, date, 0, options);
+    assert.deepEqual([state.x, state.y], [before.x, before.y], "schedule changes do not jump");
+    assert.equal(state.activity.id, id);
+    assert.equal(state.pose, "walking", "the destination pose waits for arrival");
+    state = walk(state, date, options).state;
+    assert.equal(state.arrived, true, id);
+    assert.equal(isDanialSleeping(state), id === "bedroom-bed");
+  }
+  assert.equal(bedroomOpened, true);
+});
+
+test("sleep interaction and collision follow the bed and cannot wake Danial", () => {
+  const state = createDanial(at(SUNDAY, 3), boom);
+  const bed = SOLID_OBJECTS.find((solid) => solid.id === "bedroom-bed");
+  const action = danialAction(state);
+  assert.equal(action.sleeping, true);
+  assert.equal(action.actionLabel, "Sleeping until 07:00");
+  assert.deepEqual(action.target, { x: bed.x, y: bed.y, width: bed.width, height: bed.height });
+  assert.deepEqual(action.footprint, action.target);
+  assert.equal(danialBox(state).y, bed.y, "no invisible body remains at the foot of the bed");
+  assert.equal(startDanialConversation(state, { x: state.x + 20, y: state.y }), state);
+  const awake = advanceDanial(state, at(SUNDAY, 7), 0, { random: () => 0 });
+  assert.equal(danialAction(awake).sleeping, undefined);
+  assert.equal(startDanialConversation(awake, { x: awake.x + 20, y: awake.y }).talking, true);
 });
 
 test("navigation graph is finite, cached, and every goal is standable and reachable", () => {
@@ -211,7 +286,7 @@ test("a slot is stable: no re-roll, no random, and no calendar work until it end
 });
 
 test("a new slot picks a different activity and starts physically walking", () => {
-  for (const previous of IDS.filter((id) => id !== "csio-desk")) {
+  for (const previous of WANDER_IDS) {
     const start = createDanial(at(SUNDAY, 20), randomFor(previous));
     for (let step = 0; step <= 8; step += 1) {
       const value = step / 8;
@@ -229,11 +304,12 @@ test("a new slot picks a different activity and starts physically walking", () =
 });
 
 test("every pair of activities is reachable by real movement without teleport or wall crossing", () => {
-  for (const from of IDS.filter((id) => id !== "csio-desk")) {
-    for (const to of IDS.filter((id) => id !== "csio-desk" && id !== from)) {
-      let state = createDanial(at(SUNDAY, 20), randomFor(from));
-      state = advanceDanial(state, at(SUNDAY, 20, 5), 50, { random: randomFor(to, from) });
-      const { state: end, frames } = walk(state, at(SUNDAY, 20, 5));
+  for (const from of IDS) {
+    for (const to of IDS.filter((id) => id !== from)) {
+      let state = createDanial(dateFor(from), randomFor(from));
+      const date = dateFor(to, MONDAY);
+      state = advanceDanial(state, date, 50, { random: randomFor(to, from) });
+      const { state: end, frames } = walk(state, date);
       assert.equal(end.arrived, true, `${from} -> ${to}`);
       assert.deepEqual({ x: end.x, y: end.y }, end.goal);
       assert.equal(end.activity.id, to);
@@ -244,7 +320,7 @@ test("every pair of activities is reachable by real movement without teleport or
 });
 
 test("08:00 sends Danial to the CSIO desk and 15:00 sends him away, on foot", () => {
-  for (const from of IDS.filter((id) => id !== "csio-desk")) {
+  for (const from of WANDER_IDS) {
     let state = createDanial(at(SUNDAY, 7, 55), randomFor(from));
     state = advanceDanial(state, at(SUNDAY, 7, 59, 59, 999), 50, { random: boom });
     assert.equal(state.activity.id, from);
@@ -256,7 +332,7 @@ test("08:00 sends Danial to the CSIO desk and 15:00 sends him away, on foot", ()
     assert.equal(state.arrived, true);
     assert.deepEqual({ x: state.x, y: state.y }, getDanialGoal("csio-desk"));
   }
-  for (const to of IDS.filter((id) => id !== "csio-desk")) {
+  for (const to of WANDER_IDS) {
     let state = createDanial(at(MONDAY, 14, 55), boom);
     state = advanceDanial(state, at(MONDAY, 14, 59, 59, 999), 50, { random: boom });
     assert.equal(state.activity.id, "csio-desk");

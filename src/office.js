@@ -2,7 +2,7 @@ import { WORLD, ROOMS, PLAYER_SIZE, findNearbyAction, createPlayerState, actionA
 import { renderWorld } from "./renderer.js";
 import { getEnvironment } from "./environment.js";
 import { drawVisitorSprite } from "./sprite.js";
-import { createDanial, advanceDanial, danialAction, startDanialConversation, endDanialConversation } from "./danial.js";
+import { createDanial, advanceDanial, danialAction, danialBox, startDanialConversation, endDanialConversation } from "./danial.js";
 import { createDoorStates, advanceDoors, stepThroughDoors } from "./doors.js";
 import { createInputController } from "./input.js";
 import { createPortfolioUI } from "./ui.js";
@@ -35,8 +35,11 @@ export function bootOffice(root = document) {
   let doors = createDoorStates();
   let hudKey = "";
   let nearby = null;
-  const actorsOverlap = (a, b) => a.x < b.x + PLAYER_SIZE.width && a.x + PLAYER_SIZE.width > b.x
-    && a.y < b.y + PLAYER_SIZE.height && a.y + PLAYER_SIZE.height > b.y;
+  const actorsOverlap = (a, b) => {
+    const body = danialBox(b);
+    return a.x < body.x + body.width && a.x + PLAYER_SIZE.width > body.x
+      && a.y < body.y + body.height && a.y + PLAYER_SIZE.height > body.y;
+  };
   function refreshNearby() {
     nearby = findNearbyAction(player, [danialAction(danial)]);
     ui.setNearby(nearby);
@@ -45,6 +48,10 @@ export function bootOffice(root = document) {
     if (action.kind === "npc") {
       const current = findNearbyAction(player, [danialAction(danial)]);
       if (current?.kind !== "npc") return false;
+      if (current.sleeping) {
+        ui.announce("Danial is sleeping until 07:00. Let him rest and explore the district.");
+        return true;
+      }
       const turned = startDanialConversation(danial, player);
       if (!ui.openConversation(turned, canvas)) return false;
       danial = turned;
@@ -99,7 +106,7 @@ export function bootOffice(root = document) {
     }
     if (ui.isPlaying()) {
       player = advanceSeatAnimation(player, elapsed, reducedMotion.matches);
-      doors = advanceDoors(doors, [player, danial], elapsed, reducedMotion.matches);
+      doors = advanceDoors(doors, [player, danialBox(danial)], elapsed, reducedMotion.matches);
       const next = stepThroughDoors(player, input.getDirection(), elapsed, doors);
       player = actorsOverlap(next, danial) && !player.seat
         ? { ...player, direction: next.direction, moving: false } : next;
@@ -147,7 +154,8 @@ export function bootOffice(root = document) {
     const station = actionAt(point.x, point.y, [danialAction(danial)]);
     if (!station) return;
     if (nearby?.id === station.id) ui.openNearby();
-    else ui.announce(station.kind === "npc" ? "Walk up to Danial and press E or tap Interact to talk."
+    else ui.announce(station.sleeping ? "Danial is sleeping until 07:00. Let him rest and explore the district."
+      : station.kind === "npc" ? "Walk up to Danial and press E or tap Interact to talk."
       : station.kind === "seat" ? `Walk closer to the ${station.label.toLowerCase()} to sit down.`
         : `Walk up to the ${station.label} to use it, or find its file in the journal.`);
   }

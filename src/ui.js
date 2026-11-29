@@ -214,6 +214,7 @@ export function createPortfolioUI(onModeChange = () => {}, onWorldInteract = () 
 
   function openConversation(danial, trigger = canvas) {
     if (!dialog || !title || !content || danial?.id !== "danial") return false;
+    if (danial.arrived && danial.activity?.animation === "sleeping") return false;
     lastTrigger = trigger instanceof HTMLElement ? trigger : canvas;
     resetDialoguePresentation();
 
@@ -346,7 +347,8 @@ export function createPortfolioUI(onModeChange = () => {}, onWorldInteract = () 
       prompt.hidden = false;
       setStatus(station.kind === "seat"
         ? `${station.actionLabel}. Press E or Enter, or tap Interact. Sitting does not change file progress.`
-        : station.kind === "npc" ? "Danial is nearby. Press E or Enter, or tap Interact, to talk."
+        : station.sleeping ? "Danial is sleeping until 07:00. Let him rest and explore the district."
+          : station.kind === "npc" ? "Danial is nearby. Press E or Enter, or tap Interact, to talk."
           : `${station.label}: press E or Enter, or tap Interact, to open it.`);
     } else {
       prompt.hidden = true;

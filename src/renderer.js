@@ -2,7 +2,8 @@ import {
   BACK_WALL, CORRIDOR, DOORS, INTERACTABLES, PANEL_IDS, PLAYER_SIZE, ROOMS, SCENERY,
   SIGN_ADVANCE, SOLID_OBJECTS, WALLS, WALL_HEIGHT, WORLD,
 } from "./world.js";
-import { drawPlayerSprite, drawVisitorSprite } from "./sprite.js";
+import { HEADS, PALETTE as SPRITE_COLORS, drawPlayerSprite, drawVisitorSprite } from "./sprite.js";
+import { danialBox, isDanialSleeping } from "./danial.js";
 import { NIGHT_ENVIRONMENT } from "./environment.js";
 
 // Base night palette; wall-clock daylight is composited over the scene.
@@ -40,6 +41,7 @@ export const FLOOR_STYLES = Object.freeze({
   umber: Object.freeze({ base: "#101226", tones: ["#252b45", "#20263e", "#2b314e"], light: "#434866" }),
   honey: Object.freeze({ base: "#181127", tones: ["#332440", "#2c2038", "#3b2948"], light: "#533956" }),
   cherry: Object.freeze({ base: "#17131e", tones: ["#352a3b", "#2e2534", "#3e3041"], light: "#564152" }),
+  midnight: Object.freeze({ base: "#151224", tones: ["#29233f", "#241e38", "#302849"], light: "#4d4067" }),
   hall: Object.freeze({ base: "#0c1523", tones: ["#19283b", "#172337", "#1f2d42"], light: "#30465c" }),
   tile: Object.freeze({ grout: "#0a1922", cream: "#22353e", creamShade: "#2f4a56", green: "#1b353b", greenDark: "#152c34" }),
 });
@@ -137,6 +139,7 @@ const GLYPHS = Object.freeze({
   Y: "101101010010010", Z: "111001010100111", "/": "001001010100100", "-": "000000111000000",
   0: "111101101101111", 1: "010110010010111", 2: "110001010100111", 3: "110001010001110",
   4: "101101111001001", 5: "111100110001110", 6: "011100111101111",
+  7: "111001010010010",
 });
 
 function glyphs(ctx, value, x, y, fill) {
@@ -314,7 +317,7 @@ function drawNeonRails(ctx, time) {
   }
   for (const solid of SOLID_OBJECTS) {
     const station = INTERACTABLES.find((item) => item.id === solid.id);
-    const color = ACCENT[station.accent];
+    const color = ACCENT[station?.accent ?? solid.accent];
     rect(ctx, solid.x + 3, solid.y + solid.height, solid.width - 6, 5, `${color}16`);
     rect(ctx, solid.x + 5, solid.y + solid.height, solid.width - 10, 1, `${color}70`);
   }
@@ -1324,6 +1327,53 @@ function drawCommunicationConsole(ctx, s, time) {
   drawMug(ctx, x + 30, y + 6, C.teal);
 }
 
+function drawGamingDesk(ctx, s, time) {
+  const { x, y, width: w, height: h } = s;
+  shadow(ctx, x, y + h, w);
+  rect(ctx, x + 3, y + 12, 5, h - 12, C.wood);
+  rect(ctx, x + w - 8, y + 12, 5, h - 12, C.wood);
+  rect(ctx, x, y, w, 13, C.woodLight);
+  rect(ctx, x, y + 11, w, 2, C.plum);
+  monitor(ctx, x + 8, y - 28, 48, 26, C.ink);
+  // A tiny platform game on the monitor, not another coding terminal.
+  rect(ctx, x + 11, y - 25, 42, 18, "#202b50");
+  rect(ctx, x + 11, y - 10, 42, 3, C.teal);
+  rect(ctx, x + 26, y - 16, 12, 2, C.plum);
+  rect(ctx, x + 44, y - 21, 7, 2, C.coral);
+  const step = Math.floor(time / 350) % 4;
+  rect(ctx, x + 15 + step * 6, y - 14 - (step === 2 ? 4 : 0), 3, 4, C.gold);
+  px(ctx, x + 46, y - 24, C.white);
+  standFor(ctx, x + 8, y - 2, 48);
+  for (const dx of [1, w - 8]) {
+    rect(ctx, x + dx, y - 10, 7, 16, C.ink);
+    frame(ctx, x + dx + 1, y - 8, 5, 5, C.plum);
+  }
+  rect(ctx, x + 18, y + 6, 26, 4, C.ink);
+  for (let key = 0; key < 8; key += 1) rect(ctx, x + 20 + key * 3, y + 7, 2, 1, key % 2 ? C.cyan : C.magenta);
+  rect(ctx, x + 46, y + 6, 4, 4, C.creamLight);
+  rect(ctx, x + w - 23, y + 16, 14, h - 18, C.ink);
+  for (const dy of [20, 29]) {
+    frame(ctx, x + w - 20, y + dy, 8, 7, C.plum);
+    px(ctx, x + w - 16, y + dy + 3, C.cyan);
+  }
+}
+
+function drawBed(ctx, s) {
+  const { x, y, width: w, height: h } = s;
+  shadow(ctx, x, y + h, w);
+  rect(ctx, x, y - 4, w, h + 4, C.woodDark);
+  rect(ctx, x, y - 4, w, 5, C.woodLight);
+  rect(ctx, x + 3, y + 1, w - 6, h - 5, C.creamShade);
+  rect(ctx, x + 5, y + 2, w - 10, h - 8, C.creamLight);
+  rect(ctx, x + 8, y + 4, w - 16, 17, C.white);
+  frame(ctx, x + 8, y + 4, w - 16, 17, C.creamDark);
+  rect(ctx, x + 4, y + 25, w - 8, h - 29, C.plumDark);
+  rect(ctx, x + 4, y + 25, w - 8, 3, C.plum);
+  for (let dx = 10; dx < w - 8; dx += 9) rect(ctx, x + dx, y + 29, 1, h - 34, C.navy);
+  rect(ctx, x + 1, y + h - 4, w - 2, 4, C.wood);
+  rect(ctx, x + 2, y + h - 4, w - 4, 1, C.plum);
+}
+
 const STATION_DRAWERS = Object.freeze({
   "csio-desk": drawCsioDesk,
   "developer-workstation": drawDeveloperWorkstation,
@@ -1333,6 +1383,8 @@ const STATION_DRAWERS = Object.freeze({
   "sdn-cabinet": drawSdnCabinet,
   "project-kiosk": drawProjectKiosk,
   "communication-console": drawCommunicationConsole,
+  "gaming-desk": drawGamingDesk,
+  "bedroom-bed": drawBed,
 });
 
 // Every depth-sorted object, keyed by the base line of its collision footprint.
@@ -1452,8 +1504,30 @@ function drawNameTag(ctx, player, value = "DANIAL", color = C.sage) {
   }
 }
 
+function drawSleepingDanial(ctx, danial, clock) {
+  const bed = danialBox(danial);
+  const headX = bed.x + Math.floor((bed.width - 16) / 2);
+  const headY = bed.y + 4;
+  HEADS.down.forEach((line, row) => {
+    [...line].forEach((key, column) => {
+      // Replace the open eye whites with skin; the dark line is a closed lid.
+      const color = row === 8 && key === "W" ? SPRITE_COLORS.S : SPRITE_COLORS[key];
+      if (color) px(ctx, headX + column, headY + row, color);
+    });
+  });
+  rect(ctx, headX + 2, headY + 16, 12, 7, SPRITE_COLORS.T);
+  const breath = Math.floor(clock / 1100) % 2;
+  rect(ctx, bed.x + 4, bed.y + 25 - breath, bed.width - 8, 5, C.plum);
+  rect(ctx, bed.x + 4, bed.y + 29 - breath, bed.width - 8, 2, C.plumDark);
+  glyphs(ctx, "Z", bed.x + bed.width - 8, bed.y + 12 - breath * 3, C.creamLight);
+}
+
 function drawDanial(ctx, danial, time, reducedMotion) {
   const clock = reducedMotion ? 0 : (danial.elapsed ?? time);
+  if (isDanialSleeping(danial)) {
+    drawSleepingDanial(ctx, danial, clock);
+    return;
+  }
   drawPlayerSprite(ctx, danial, clock, reducedMotion);
   if (danial.talking || danial.moving || !danial.arrived) return;
   const x = Math.round(danial.x);
@@ -1472,6 +1546,19 @@ function drawDanial(ctx, danial, time, reducedMotion) {
     rect(ctx, x + 14, y + 11 - beat * 3, 2, 3, C.coral);
     rect(ctx, x + 10, y + 9 - beat * 3, 3, 1, C.creamLight);
     rect(ctx, x + 8, y + 14 - beat * 3, 3, 2, "#dca57f");
+  } else if (activity === "gaming") {
+    // Headset and a two-handed gamepad distinguish play from typing.
+    rect(ctx, x, y - 3, 14, 2, C.plum);
+    rect(ctx, x - 2, y, 3, 7, C.plumDark);
+    rect(ctx, x + 13, y, 3, 7, C.plumDark);
+    rect(ctx, x, y + 12, 14, 7, C.ink);
+    rect(ctx, x + 2, y + 13, 10, 4, C.creamShade);
+    rect(ctx, x + 3, y + 14, 3, 1, C.creamLight);
+    rect(ctx, x + 4, y + 13, 1, 3, C.creamLight);
+    px(ctx, x + 10, y + 13 + beat, C.coral);
+    px(ctx, x + 8, y + 15 - beat, C.cyan);
+    rect(ctx, x - 1, y + 16 - beat, 3, 3, SPRITE_COLORS.S);
+    rect(ctx, x + 12, y + 15 + beat, 3, 3, SPRITE_COLORS.S);
   } else {
     // A handheld terminal provides visible typing/scanning feedback in every
     // room without changing the furniture's collision footprint.
@@ -1539,8 +1626,11 @@ export function renderWorld(ctx, player, nearby, time = 0, reducedMotion = false
     if (scene.danial) drawVisitorSprite(ctx, player, time, reducedMotion);
     else drawPlayerSprite(ctx, player, time, reducedMotion);
   } });
-  if (scene.danial) ordered.push({ id: "danial", base: scene.danial.y + PLAYER_SIZE.height,
-    draw: () => drawDanial(ctx, scene.danial, ambient, reducedMotion) });
+  if (scene.danial) {
+    const body = danialBox(scene.danial);
+    ordered.push({ id: "danial", base: body.y + body.height,
+      draw: () => drawDanial(ctx, scene.danial, ambient, reducedMotion) });
+  }
   ordered.sort((a, b) => a.base - b.base);
   for (const item of ordered) item.draw(ctx, ambient);
 
@@ -1564,8 +1654,14 @@ export function renderWorld(ctx, player, nearby, time = 0, reducedMotion = false
   drawProgress(ctx, PANEL_IDS.filter((id) => visited.has(id)).length, PANEL_IDS.length);
   drawNameTag(ctx, player, scene.danial ? "YOU" : "DANIAL", scene.danial ? C.magenta : C.sage);
   if (scene.danial) {
-    drawNameTag(ctx, scene.danial, "DANIAL", C.cyan);
-    drawTalkBubble(ctx, scene.danial, nearby?.kind === "npc", ambient, reducedMotion);
+    if (isDanialSleeping(scene.danial)) {
+      const bed = danialBox(scene.danial);
+      drawNameTag(ctx, { x: bed.x + bed.width / 2 - 7, y: bed.y + 2 }, "DANIAL", C.plum);
+      if (nearby?.kind === "npc") drawFocusFrame(ctx, bed, ambient, reducedMotion);
+    } else {
+      drawNameTag(ctx, scene.danial, "DANIAL", C.cyan);
+      drawTalkBubble(ctx, scene.danial, nearby?.kind === "npc", ambient, reducedMotion);
+    }
   }
   ctx.restore();
 }

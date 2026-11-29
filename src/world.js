@@ -1,4 +1,4 @@
-export const WORLD = Object.freeze({ width: 640, height: 400, tileSize: 16 });
+export const WORLD = Object.freeze({ width: 832, height: 400, tileSize: 16 });
 export const PLAYER_SIZE = Object.freeze({ width: 14, height: 26 });
 export const PLAYER_SPEED = 112;
 export const MAX_FRAME_MS = 50;
@@ -6,19 +6,19 @@ export const MAX_FRAME_MS = 50;
 // How close (in pixels, edge to edge) the player must be to use an object.
 export const INTERACT_REACH = 12;
 
-// The studio is six rooms on either side of a central corridor. Outer walls
+// The studio is seven rooms on either side of a central corridor. Outer walls
 // are drawn by the renderer and enforced by SAFE_BOUNDS; the interior walls
 // below are collision rectangles shared with the renderer. Every wall is
 // WALL_HEIGHT tall so its cap, face and baseboard read as one dimensional
 // slab; the renderer paints the face of each rectangle from this data.
 export const WALL_HEIGHT = 24;
-const INNER = Object.freeze({ left: 16, right: 624, top: 16, bottom: 384 });
+const INNER = Object.freeze({ left: 16, right: WORLD.width - 16, top: 16, bottom: WORLD.height - 16 });
 const TOP_WALL = Object.freeze({ y: 148, height: WALL_HEIGHT });
 const BOTTOM_WALL = Object.freeze({ y: 212, height: WALL_HEIGHT });
 const DIVIDER_X = Object.freeze([184, 414]);
 const DIVIDER_WIDTH = 8;
 
-// The back wall of the three top rooms. It is not a collider (SAFE_BOUNDS keeps
+// The back wall of the top rooms. It is not a collider (SAFE_BOUNDS keeps
 // the player south of it) but windows, boards and room signs hang on it.
 export const BACK_WALL = Object.freeze({ x: INNER.left, y: 0, width: INNER.right - INNER.left, height: WALL_HEIGHT });
 
@@ -47,13 +47,14 @@ export const ROOMS = Object.freeze([
   room("infrastructure", "INFRASTRUCTURE / VM CENTER", "green", "tile", { x: 422, y: 16, width: 202, height: 132 }, [430, 7]),
   room("research", "RESEARCH LAB", "gold", "umber", { x: 16, y: 236, width: 168, height: 148 }, [20, 217]),
   room("projects", "PROJECT TERMINAL", "purple", "honey", { x: 192, y: 236, width: 222, height: 148 }, [272, 218]),
-  room("communications", "COMMUNICATIONS", "cyan", "cherry", { x: 422, y: 236, width: 202, height: 148 }, [516, 218]),
+  room("communications", "COMMUNICATIONS", "cyan", "cherry", { x: 422, y: 236, width: 394, height: 148 }, [516, 218]),
+  room("bedroom", "BEDROOM / GAMING", "purple", "midnight", { x: 632, y: 16, width: 184, height: 132 }, [638, 7]),
 ]);
 
 // Doorway x-spans, one per room, cut into the two horizontal walls.
-const TOP_DOORS = Object.freeze([[78, 122], [281, 325], [530, 574]]);
+const TOP_DOORS = Object.freeze([[78, 122], [281, 325], [530, 574], [686, 730]]);
 const BOTTOM_DOORS = Object.freeze([[78, 122], [222, 266], [468, 512]]);
-const TOP_ROOM_IDS = Object.freeze(["command", "engineering", "infrastructure"]);
+const TOP_ROOM_IDS = Object.freeze(["command", "engineering", "infrastructure", "bedroom"]);
 const BOTTOM_ROOM_IDS = Object.freeze(["research", "projects", "communications"]);
 
 export const DOORS = Object.freeze([
@@ -85,6 +86,7 @@ export const WALLS = Object.freeze([
     Object.freeze({ x, y: INNER.top, width: DIVIDER_WIDTH, height: TOP_WALL.y - INNER.top }),
     Object.freeze({ x, y: BOTTOM_ROOMS_TOP, width: DIVIDER_WIDTH, height: INNER.bottom - BOTTOM_ROOMS_TOP }),
   ]),
+  Object.freeze({ x: 624, y: INNER.top, width: DIVIDER_WIDTH, height: TOP_WALL.y - INNER.top }),
 ]);
 
 function box([x, y, width, height]) {
@@ -102,6 +104,8 @@ export const SOLID_OBJECTS = Object.freeze([
   Object.freeze({ id: "sdn-cabinet", x: 140, y: 240, width: 40, height: 26 }),
   Object.freeze({ id: "project-kiosk", x: 286, y: 252, width: 118, height: 54 }),
   Object.freeze({ id: "communication-console", x: 526, y: 253, width: 70, height: 44 }),
+  Object.freeze({ id: "gaming-desk", x: 646, y: 60, width: 68, height: 40, accent: "purple" }),
+  Object.freeze({ id: "bedroom-bed", x: 752, y: 58, width: 48, height: 48, accent: "purple" }),
 ]);
 
 // Set dressing. `bounds` is the drawn sprite box; `solid` is the collision
@@ -117,7 +121,7 @@ function piece(id, kind, layer, roomId, bounds, solid, variant = "default") {
 
 export const SCENERY = Object.freeze([
   // Corridor: a woven runner, framed pictures and amber sconces on the wall.
-  piece("hall-runner", "rug", "floor", "corridor", [28, 184, 584, 16], null, "runner"),
+  piece("hall-runner", "rug", "floor", "corridor", [28, 184, WORLD.width - 56, 16], null, "runner"),
   piece("hall-frame-a", "frame", "wall", "corridor", [132, 153, 22, 14], null, "landscape"),
   piece("hall-sconce-a", "sconce", "wall", "corridor", [170, 152, 8, 14], null),
   piece("hall-frame-b", "frame", "wall", "corridor", [194, 153, 30, 14], null, "diploma"),
@@ -129,6 +133,8 @@ export const SCENERY = Object.freeze([
   piece("hall-sconce-d", "sconce", "wall", "corridor", [466, 152, 8, 14], null),
   piece("hall-frame-e", "frame", "wall", "corridor", [488, 153, 30, 14], null, "diploma"),
   piece("hall-frame-f", "frame", "wall", "corridor", [584, 153, 26, 14], null, "sunset"),
+  piece("hall-sconce-east", "sconce", "wall", "corridor", [654, 152, 8, 14], null),
+  piece("hall-frame-east", "frame", "wall", "corridor", [748, 153, 30, 14], null, "landscape"),
 
   // Command / CSIO: walnut study with a coral rug, two bookcases and a lamp.
   piece("cmd-rug", "rug", "floor", "command", [36, 96, 112, 46], null, "coral"),
@@ -196,6 +202,19 @@ export const SCENERY = Object.freeze([
   piece("comm-table", "table", "prop", "communications", [536, 316, 40, 28], [538, 322, 36, 18], "coffee"),
   piece("comm-sofa", "sofa", "prop", "communications", [586, 304, 28, 58], [588, 310, 26, 50], "west"),
   piece("comm-lamp", "lamp", "prop", "communications", [606, 246, 10, 56], [606, 292, 8, 8], "floor"),
+
+  // Quiet east lounge: keep the original contact furniture and paths intact.
+  piece("comm-east-rug", "rug", "floor", "communications", [652, 280, 142, 82], null, "teal"),
+  piece("comm-east-shelf", "bookshelf", "prop", "communications", [678, 228, 60, 34], [678, 248, 60, 14], "warm"),
+  piece("comm-east-plant", "plant", "prop", "communications", [778, 244, 28, 40], [782, 272, 20, 12], "monstera"),
+  piece("comm-east-table", "table", "prop", "communications", [698, 308, 40, 28], [700, 314, 36, 18], "coffee"),
+  piece("comm-east-lamp", "lamp", "prop", "communications", [784, 314, 12, 36], [786, 342, 8, 8], "floor"),
+
+  // Bedroom: a gaming desk and bed, not extra portfolio-file terminals.
+  piece("bed-rug", "rug", "floor", "bedroom", [642, 108, 136, 34], null, "weave"),
+  piece("bed-window", "window", "wall", "bedroom", [738, 5, 64, 17], null, "teal"),
+  piece("bed-shelf", "bookshelf", "prop", "bedroom", [716, 24, 30, 32], [716, 44, 30, 12], "cool"),
+  piece("bed-plant", "plant", "prop", "bedroom", [792, 110, 22, 36], [796, 134, 16, 10], "fern"),
 ]);
 
 export const SCENERY_SOLIDS = Object.freeze(SCENERY.filter((item) => item.solid).map((item) => item.solid));
@@ -242,7 +261,7 @@ export const PANEL_IDS = Object.freeze([...new Set(INTERACTABLES.map((station) =
 
 export const SPAWN = Object.freeze({ x: 313, y: 179 });
 
-const SAFE_BOUNDS = Object.freeze({ left: 26, top: 30, right: 614, bottom: 372 });
+const SAFE_BOUNDS = Object.freeze({ left: 26, top: 30, right: WORLD.width - 26, bottom: WORLD.height - 28 });
 const COLLIDERS = Object.freeze([...SOLID_OBJECTS, ...SCENERY_SOLIDS, ...WALLS]);
 
 export function createPlayerState(x = SPAWN.x, y = SPAWN.y) {

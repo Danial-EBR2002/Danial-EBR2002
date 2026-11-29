@@ -43,7 +43,7 @@ function inside(inner, outer) {
 }
 
 // The movement bounds enforced by stepPlayer (kept in sync with SAFE_BOUNDS).
-const SAFE = { left: 26, top: 30, right: 614, bottom: 372 };
+const SAFE = { left: 26, top: 30, right: WORLD.width - 26, bottom: WORLD.height - 28 };
 const ALL_SOLIDS = [...SOLID_OBJECTS, ...SCENERY_SOLIDS, ...WALLS];
 
 function standable(x, y) {
@@ -83,8 +83,8 @@ test("player remains inside every map boundary", () => {
     assert.ok(standable(start.x, start.y), "edge test starts on open floor");
     const player = walk(start, direction, 60);
     assert.ok(player.x >= 26 && player.y >= 30);
-    assert.ok(player.x + PLAYER_SIZE.width <= 614);
-    assert.ok(player.y + PLAYER_SIZE.height <= 372);
+    assert.ok(player.x + PLAYER_SIZE.width <= SAFE.right);
+    assert.ok(player.y + PLAYER_SIZE.height <= SAFE.bottom);
   }
 });
 
@@ -132,10 +132,12 @@ test("the player spawns in the open corridor", () => {
 test("walls and solid objects fit the map and never overlap each other", () => {
   for (const wall of WALLS) {
     assert.ok(wall.width > 0 && wall.height > 0, "wall has a positive size");
-    assert.ok(wall.x >= 16 && wall.y >= 16 && wall.x + wall.width <= 624 && wall.y + wall.height <= 384);
+    assert.ok(wall.x >= 16 && wall.y >= 16 && wall.x + wall.width <= WORLD.width - 16 && wall.y + wall.height <= WORLD.height - 16);
   }
   for (const solid of SOLID_OBJECTS) {
     for (const wall of WALLS) assert.ok(!overlaps(solid, wall), "an object is embedded in a wall");
+    assert.ok(ROOMS.some((room) => inside(solid, room)), `${solid.id} fits inside a room`);
+    for (const other of SOLID_OBJECTS) if (other !== solid) assert.ok(!overlaps(solid, other), `${solid.id} overlaps ${other.id}`);
   }
   for (const room of ROOMS) {
     for (const wall of WALLS) assert.ok(!overlaps(room, wall), `${room.id} contains a wall`);
@@ -216,7 +218,7 @@ test("an object must be touched to be used, and walls block use", () => {
   assert.equal(findNearbyInteractable(farAway), null);
 
   // Corridor positions sit just outside the rooms: nothing should trigger.
-  for (let x = 30; x <= 590; x += 4) {
+  for (let x = SAFE.left; x <= SAFE.right - PLAYER_SIZE.width; x += 4) {
     for (const direction of ["up", "down"]) {
       for (const y of [CORRIDOR.y, CORRIDOR.y + 2, CORRIDOR.y + CORRIDOR.height - PLAYER_SIZE.height]) {
         const player = { ...createPlayerState(x, y), direction };
@@ -379,6 +381,17 @@ test("the corridor stays walkable end to end around wall art", () => {
   assert.ok(standable(start.x, start.y));
   const end = walk(start, { x: 1, y: 0 }, 400);
   assert.ok(end.x + PLAYER_SIZE.width >= SAFE.right - 6, "reached the east end of the corridor");
-  assert.equal(WORLD.width, 640);
+  assert.equal(WORLD.width, 832);
   assert.equal(WORLD.height, 400);
+});
+
+test("the seventh room contains a reachable gaming setup and bed, not extra portfolio files", () => {
+  assert.equal(ROOMS.length, 7);
+  const bedroom = ROOMS.find((room) => room.id === "bedroom");
+  assert.ok(bedroom);
+  for (const id of ["gaming-desk", "bedroom-bed"]) {
+    assert.ok(inside(SOLID_OBJECTS.find((solid) => solid.id === id), bedroom));
+    assert.ok(!INTERACTABLES.some((station) => station.id === id));
+  }
+  assert.equal(PANEL_IDS.length, 6);
 });

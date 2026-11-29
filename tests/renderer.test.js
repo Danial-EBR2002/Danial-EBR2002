@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { FLOOR_STYLES, PALETTE, RUG_PALETTES, renderWorld } from "../src/renderer.js";
 import { PALETTE as SPRITE_PALETTE } from "../src/sprite.js";
 import { getEnvironment, NIGHT_ENVIRONMENT } from "../src/environment.js";
+import { createDanial, danialAction } from "../src/danial.js";
 import {
   CORRIDOR, DOORS, INTERACTABLES, PANEL_IDS, ROOMS, SCENERY, SOLID_OBJECTS, WALLS, WORLD, createPlayerState,
 } from "../src/world.js";
@@ -174,7 +175,7 @@ test("only exterior windows show a skyline, while every window keeps its distinc
   const seen = new Set();
   for (const item of windows) {
     const colors = colorsIn(calls, item);
-    const exterior = ["cmd-window", "eng-window"].includes(item.id);
+    const exterior = ["cmd-window", "eng-window", "bed-window"].includes(item.id);
     for (const sky of [NIGHT_ENVIRONMENT.skyDeep, NIGHT_ENVIRONMENT.skyMid, NIGHT_ENVIRONMENT.skyLight, NIGHT_ENVIRONMENT.skyGlow]) {
       assert.equal(colors.has(sky), exterior, `${item.id} ${exterior ? "shows" : "must not show"} sky ${sky}`);
     }
@@ -309,7 +310,7 @@ test("cyberpunk decks stay dark and each room has a data-aligned neon rail", () 
 });
 
 test("night windows contain rain that freezes with reduced motion", () => {
-  const windows = SCENERY.filter((item) => ["cmd-window", "eng-window"].includes(item.id));
+  const windows = SCENERY.filter((item) => ["cmd-window", "eng-window", "bed-window"].includes(item.id));
   const rain = (options) => render(options).calls.filter((call) => call[4] === "rgba(145, 250, 255, .28)");
   const drops = rain({ time: 0 });
   assert.equal(drops.length, windows.length * 3);
@@ -389,7 +390,7 @@ test("visitor and Danial render separately with activity and conversation feedba
   assert.equal(recorded.calls.filter((call) => call[4] === PALETTE.nameTag && call[3] === 9).length, 2);
   const activity = (animation, elapsed, reducedMotion = false) => render({ reducedMotion, time: elapsed,
     scene: { danial: { ...npc, elapsed, activity: { ...npc.activity, animation } } } }).calls;
-  for (const animation of ["typing", "inspecting", "reading", "coffee"]) {
+  for (const animation of ["typing", "inspecting", "reading", "coffee", "gaming"]) {
     assert.notDeepEqual(activity(animation, 0), activity(animation, 500), `${animation} animates`);
     assert.deepEqual(activity(animation, 0, true), activity(animation, 500, true), `${animation} respects reduced motion`);
   }
@@ -404,6 +405,33 @@ test("Danial puts away his activity terminal while facing a conversation partner
     && call[2] === 7 && call[3] === 1 && call[4] === PALETTE.cyan;
   assert.ok(render({ scene: { danial: npc }, reducedMotion: true }).calls.some(terminalLine));
   assert.equal(render({ scene: { danial: { ...npc, direction: "right", talking: true } }, reducedMotion: true }).calls.some(terminalLine), false);
+});
+
+test("the bedroom renders gaming equipment and a sleeping owner on the mattress", () => {
+  const bed = SOLID_OBJECTS.find((solid) => solid.id === "bedroom-bed");
+  const game = createDanial(new Date(2026, 0, 15, 1));
+  const sleeping = createDanial(new Date(2026, 0, 15, 3));
+  const sleepingFrame = (elapsed, reducedMotion = false) => render({ time: elapsed, reducedMotion,
+    scene: { danial: { ...sleeping, elapsed } } });
+  const { calls } = sleepingFrame(0, true);
+  const hair = calls.filter((call) => call[4] === SPRITE_PALETTE.H);
+  assert.ok(hair.length > 20, "the owner keeps his recognizable pixel hair");
+  assert.ok(hair.every((call) => inside(call, bed)), "sleeping head is on the pillow, not standing on the floor");
+  assert.ok(!calls.some(([x, y, w, h, color]) => x === sleeping.x + 21 && y === sleeping.y - 8
+    && w === 13 && h === 9 && color === PALETTE.walnutDark), "no talk bubble while sleeping");
+  const pillow = calls.findIndex(([x, y, w, h, color]) => x === bed.x + 8 && y === bed.y + 4 && color === PALETTE.white);
+  assert.ok(pillow >= 0 && calls.indexOf(hair[0]) > pillow, "the bed draws behind its occupant");
+  assert.notDeepEqual(sleepingFrame(0).calls, sleepingFrame(1300).calls);
+  assert.deepEqual(sleepingFrame(0, true).calls, sleepingFrame(1300, true).calls);
+  const focused = render({ reducedMotion: true, scene: { danial: sleeping }, nearby: danialAction(sleeping) });
+  assert.ok(focused.calls.length > calls.length, "sleep interaction highlights the bed");
+  const gaming = render({ scene: { danial: game }, reducedMotion: true });
+  assert.ok(gaming.calls.some(([x, y, w, h, color]) => x === game.x + 3 && y === game.y + 14
+    && w === 3 && h === 1 && color === PALETTE.creamLight), "a gamepad, not a work terminal");
+  for (const frame of [gaming, sleepingFrame(1300)]) {
+    assert.ok(frame.calls.every(([x, y, w, h]) => [x, y, w, h].every(Number.isInteger)
+      && x >= -4 && y >= -8 && x + w <= WORLD.width + 4 && y + h <= WORLD.height + 4));
+  }
 });
 
 test("room service hatches and ambient floor bands stay within their source rooms", () => {
