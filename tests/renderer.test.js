@@ -2,26 +2,31 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { FLOOR_STYLES, PALETTE, RUG_PALETTES, renderWorld } from "../src/renderer.js";
 import { PALETTE as SPRITE_PALETTE } from "../src/sprite.js";
+import { getEnvironment, NIGHT_ENVIRONMENT } from "../src/environment.js";
 import {
-  DOORS, INTERACTABLES, PANEL_IDS, ROOMS, SCENERY, SOLID_OBJECTS, WALLS, WORLD, createPlayerState,
+  CORRIDOR, DOORS, INTERACTABLES, PANEL_IDS, ROOMS, SCENERY, SOLID_OBJECTS, WALLS, WORLD, createPlayerState,
 } from "../src/world.js";
 
 function recordingContext() {
   const calls = [];
   const labels = [];
+  const composites = [];
+  const saved = [];
   const context = {
     fillStyle: "",
-    save() {},
-    restore() {},
+    globalCompositeOperation: "source-over",
+    save() { saved.push(this.globalCompositeOperation); },
+    restore() { this.globalCompositeOperation = saved.pop(); },
     fillRect(x, y, width, height) {
       calls.push([x, y, width, height, this.fillStyle]);
+      composites.push(this.globalCompositeOperation);
     },
     strokeRect() {},
     fillText(value) {
       labels.push(value);
     },
   };
-  return { context, calls, labels };
+  return { context, calls, labels, composites };
 }
 
 function render(options = {}) {
@@ -162,16 +167,19 @@ test("each room has its own floor, painted inside the room", () => {
   assert.ok(calls.some((call) => call[4] === FLOOR_STYLES.hall.tones[0]), "the corridor has planks of its own");
 });
 
-test("windows show a rainy night skyline between distinct neon shutters", () => {
+test("only exterior windows show a skyline, while every window keeps its distinct shutters", () => {
   const { calls } = render();
   const curtain = { coral: PALETTE.coral, teal: PALETTE.teal, gold: PALETTE.gold };
   const windows = SCENERY.filter((item) => item.kind === "window");
   const seen = new Set();
   for (const item of windows) {
     const colors = colorsIn(calls, item);
-    for (const sky of [PALETTE.skyDeep, PALETTE.skyMid, PALETTE.skyLight, PALETTE.skyGlow]) {
-      assert.ok(colors.has(sky), `${item.id} shows sky ${sky}`);
+    const exterior = ["cmd-window", "eng-window"].includes(item.id);
+    for (const sky of [NIGHT_ENVIRONMENT.skyDeep, NIGHT_ENVIRONMENT.skyMid, NIGHT_ENVIRONMENT.skyLight, NIGHT_ENVIRONMENT.skyGlow]) {
+      assert.equal(colors.has(sky), exterior, `${item.id} ${exterior ? "shows" : "must not show"} sky ${sky}`);
     }
+    assert.equal(colors.has(NIGHT_ENVIRONMENT.city), exterior, `${item.id} only has city towers if it faces outside`);
+    if (!exterior) assert.ok(colors.has(FLOOR_STYLES.hall.tones[0]), `${item.id} looks into the corridor`);
     assert.ok(colors.has(curtain[item.variant]), `${item.id} hangs ${item.variant} curtains`);
     assert.ok(colors.has(PALETTE.brass), `${item.id} has a curtain rod`);
     seen.add(item.variant);
@@ -301,13 +309,64 @@ test("cyberpunk decks stay dark and each room has a data-aligned neon rail", () 
 });
 
 test("night windows contain rain that freezes with reduced motion", () => {
-  const windows = SCENERY.filter((item) => item.kind === "window");
+  const windows = SCENERY.filter((item) => ["cmd-window", "eng-window"].includes(item.id));
   const rain = (options) => render(options).calls.filter((call) => call[4] === "rgba(145, 250, 255, .28)");
   const drops = rain({ time: 0 });
   assert.equal(drops.length, windows.length * 3);
   assert.ok(drops.every((drop) => windows.some((window) => inside(drop, window))));
   assert.notDeepEqual(drops, rain({ time: 450 }));
   assert.deepEqual(rain({ time: 0, reducedMotion: true }), rain({ time: 450, reducedMotion: true }));
+});
+
+test("corridor-facing glass has no outdoor shafts or animated weather at any time of day", () => {
+  const interior = SCENERY.filter((item) => ["proj-window", "comm-window"].includes(item.id));
+  const lights = SCENERY.filter((item) => ["proj-light", "comm-light"].includes(item.id));
+  assert.equal(interior.length, 2);
+  for (const hour of [6, 12, 18, 23]) {
+    const environment = getEnvironment(new Date(2026, 0, 15, hour));
+    const scene = { environment };
+    const start = render({ scene, time: 0 }).calls;
+    const later = render({ scene, time: 900 }).calls;
+    for (const window of interior) {
+      assert.equal(signature(start, window), signature(later, window), `${window.id} has no moving rain`);
+      const colors = colorsIn(start, window);
+      for (const key of ["skyDeep", "skyMid", "skyLight", "skyGlow", "city"]) {
+        assert.ok(!colors.has(environment[key]), `${window.id} does not show ${key} at ${hour}`);
+      }
+    }
+    for (const light of lights) {
+      assert.ok(!start.some((call) => call[0] === light.x && call[1] === light.y && call[4] === `${environment.light}26`),
+        `${light.id} cannot cast an outdoor shaft from the hallway`);
+    }
+    assert.ok(start.some((call) => call[4] === `${environment.light}26`), "exterior windows still cast light");
+  }
+});
+
+test("wall-clock lighting colours the world and exterior sky beneath readable interaction markers", () => {
+  const baseline = render({ reducedMotion: true }).calls;
+  const variants = [];
+  for (const [hour, minute] of [[6, 30], [12, 0], [18, 0]]) {
+    const environment = getEnvironment(new Date(2026, 0, 15, hour, minute));
+    const scene = { environment };
+    const { calls, composites, context } = render({ scene, reducedMotion: true });
+    variants.push(JSON.stringify(calls));
+    const lighting = calls.findIndex(([x, y, width, height, fill]) => x === 0 && y === 0
+      && width === WORLD.width && height === WORLD.height && fill === environment.ambient);
+    assert.ok(lighting > 0, "the entire room environment receives daylight");
+    assert.equal(composites[lighting], "soft-light");
+    assert.ok(calls.findIndex((call) => call[4] === PALETTE.nameTag) > lighting, "name tags remain above the lighting");
+    assert.ok(composites.slice(lighting + 1).every((mode) => mode === "source-over"));
+    assert.equal(context.globalCompositeOperation, "source-over", "compositing state does not leak");
+    for (const window of SCENERY.filter((item) => ["cmd-window", "eng-window"].includes(item.id))) {
+      const colors = colorsIn(calls, window);
+      for (const key of ["skyDeep", "skyMid", "skyLight", "skyGlow", "city"]) assert.ok(colors.has(environment[key]), key);
+    }
+    assert.deepEqual(calls, render({ scene, reducedMotion: true, time: 37123 }).calls,
+      "reduced motion freezes animation without forcing the night palette");
+  }
+  assert.equal(new Set(variants).size, variants.length);
+  assert.deepEqual(render({ scene: { environment: getEnvironment(new Date(2026, 0, 15, 23)) }, reducedMotion: true }).calls,
+    baseline, "returning to night restores the original palette without shared-state leakage");
 });
 
 test("sliding door leaves shrink inside their shared geometry while opening", () => {
@@ -345,4 +404,33 @@ test("Danial puts away his activity terminal while facing a conversation partner
     && call[2] === 7 && call[3] === 1 && call[4] === PALETTE.cyan;
   assert.ok(render({ scene: { danial: npc }, reducedMotion: true }).calls.some(terminalLine));
   assert.equal(render({ scene: { danial: { ...npc, direction: "right", talking: true } }, reducedMotion: true }).calls.some(terminalLine), false);
+});
+
+test("room service hatches and ambient floor bands stay within their source rooms", () => {
+  const { calls } = render({ reducedMotion: true });
+  const accents = { purple: PALETTE.magenta, cyan: PALETTE.cyan, green: PALETTE.sage, gold: PALETTE.gold };
+  for (const room of ROOMS) {
+    const hatch = calls.find(([x, y, w, h, color]) => x === room.x + room.width - 50
+      && y === room.y + room.height - 23 && w === 34 && h === 13 && color === PALETTE.ink);
+    assert.ok(hatch && inside(hatch, room), `${room.id} has an inset service hatch`);
+    const bands = calls.filter((call) => ["06", "07", "08", "09"].some((alpha) => call[4] === `${accents[room.accent]}${alpha}`)
+      && inside(call, room));
+    assert.equal(bands.length, 4, `${room.id} has four contained light bands`);
+    const furniture = calls.findIndex((call) => call[4] === PALETTE.terracotta);
+    assert.ok(calls.indexOf(hatch) < furniture, "floor graphics stay behind props");
+  }
+});
+
+test("each doorway has a directional floor chevron on its corridor side", () => {
+  const { calls } = render({ reducedMotion: true });
+  for (const door of DOORS) {
+    const cx = door.x + Math.floor(door.width / 2);
+    const north = door.y < CORRIDOR.y;
+    const y = north ? CORRIDOR.y + 3 : CORRIDOR.y + CORRIDOR.height - 7;
+    for (let step = 0; step < 3; step += 1) {
+      const chevron = calls.find((call) => call[0] === cx - step && call[1] === y + (north ? step : 2 - step)
+        && call[2] === step * 2 + 1 && call[3] === 1);
+      assert.ok(chevron && inside(chevron, CORRIDOR), `${door.room} arrow points toward its door`);
+    }
+  }
 });

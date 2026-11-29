@@ -31,15 +31,19 @@
           <div class="location-card"><span class="hud-label">CURRENT SECTOR</span><strong id="game-location">District hallway</strong><span class="location-dot" aria-hidden="true"></span></div>
           <div class="quest-card"><span class="hud-label">ACCESS THE ARCHIVE</span><div class="quest-progress"><strong id="file-progress-count">0 / 6</strong><span>files discovered</span></div><div class="progress-track" id="file-progress-track" role="progressbar" aria-label="Portfolio files discovered" aria-valuemin="0" aria-valuemax="6" aria-valuenow="0"><span id="file-progress-bar"></span></div><p id="quest-message">Six files. One signal. Explore.</p><p class="npc-presence" id="danial-presence">Danial · checking the local clock…</p><time class="world-clock" id="world-clock" aria-label="Visitor’s local time"></time></div>
         </div>
-        <div class="player-card"><canvas id="player-portrait" width="24" height="36" aria-hidden="true"></canvas><span><strong>You · Visitor</strong><small>FIND DANIAL · E / ENTER TO TALK</small></span></div>
         <div class="interaction-prompt" id="interaction-prompt" hidden aria-hidden="true"></div>
-        <button class="pause-button" type="button" data-pause-world aria-label="Pause and show the start menu">Ⅱ <span>Pause</span> <kbd>Esc</kbd></button>
+        <div class="scene-footer">
+          <div class="player-card"><canvas id="player-portrait" width="24" height="36" aria-hidden="true"></canvas><span><strong>You · Visitor</strong><small>FIND DANIAL · E / ENTER TO TALK</small></span></div>
+          <p class="district-caption"><span aria-hidden="true">◇</span> SIX ROOMS. A DIFFERENT WAY TO MEET.</p>
+          <button class="pause-button" type="button" data-pause-world aria-label="Pause and show the start menu">Ⅱ <span>Pause</span> <kbd>Esc</kbd></button>
+        </div>
         <section class="start-screen" id="start-screen" aria-labelledby="start-title">
           <div class="welcome-card pixel-panel">
-            <div class="welcome-topline"><span class="tiny-star" aria-hidden="true">✦</span> PERSONAL TERMINAL // LOCAL SESSION <span aria-hidden="true">✦</span></div>
-            <p class="welcome-kicker">SOFTWARE · SYSTEMS · SIGNAL</p>
+            <div class="welcome-topline"><span class="tiny-star" aria-hidden="true">✦</span> AN INTERACTIVE PORTFOLIO <span class="welcome-version">EXPLORE / 01</span></div>
+            <p class="welcome-kicker">STEP INSIDE THE SYSTEM.</p>
             <h1 id="start-title">Danial’s<br><span>neon district.</span></h1>
-            <p id="start-copy">You’re a visitor in Danial’s district. Meet him at the CSIO desk from 8 AM–3 PM on your local clock, or find him exploring the other rooms after hours.</p>
+            <p id="start-copy">A small world of software, systems, and things I’ve built. Walk between six rooms, open the terminals, and meet Danial along the way.</p>
+            <div class="welcome-route" aria-label="Explore engineering, research, and projects"><span>ENGINEERING</span><span>RESEARCH</span><span>PROJECTS</span></div>
             <a class="pixel-button primary-button" href="#explore-mode" data-enter-world><span aria-hidden="true">▶</span> <span id="start-action">Enter the district</span></a>
             <button class="welcome-journal" type="button" data-mode="quick">Just browsing? Open the journal <span aria-hidden="true">↗</span></button>
             <div class="welcome-foot"><span><kbd>WASD</kbd> WALK</span><span><kbd>E</kbd> INTERACT</span><span>OR USE TOUCH CONTROLS</span></div>

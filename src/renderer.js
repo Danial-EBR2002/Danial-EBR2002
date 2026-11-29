@@ -3,8 +3,10 @@ import {
   SIGN_ADVANCE, SOLID_OBJECTS, WALLS, WALL_HEIGHT, WORLD,
 } from "./world.js";
 import { drawPlayerSprite, drawVisitorSprite } from "./sprite.js";
+import { NIGHT_ENVIRONMENT } from "./environment.js";
 
-// Cyberpunk night palette. Geometry and collision data remain unchanged;
+// Base night palette; wall-clock daylight is composited over the scene.
+// Geometry and collision data remain unchanged;
 // neon is painted with integer rectangles, never blur or canvas filters.
 export const PALETTE = Object.freeze({
   ink: "#080c18",
@@ -20,7 +22,6 @@ export const PALETTE = Object.freeze({
   leaf: "#3c9f86", leafLight: "#81d6b0", leafDark: "#23504e",
   terracotta: "#3d345a", terracottaDark: "#231c39",
   amber: "#47bccc", amberLight: "#91faff", amberDark: "#20576b",
-  skyDeep: "#0c1028", skyMid: "#20163c", skyLight: "#3a2157", skyGlow: "#803762",
   white: "#f0f8ff", focus: "#49f2ed", focusDim: "#34868e",
   cyan: "#45f3ff", magenta: "#ff4fc8", violet: "#a58aff",
   shadow: "rgba(4, 7, 19, .45)", shadowSoft: "rgba(4, 7, 19, .20)",
@@ -63,6 +64,12 @@ const CURTAINS = Object.freeze({
   teal: Object.freeze({ main: C.teal, fold: C.tealDark }),
   gold: Object.freeze({ main: C.gold, fold: C.goldDark }),
 });
+
+// Only panes on the exterior back wall can look outdoors. The lower rooms'
+// back walls are internal corridor partitions, not another copy of the city.
+const EXTERIOR_WINDOWS = SCENERY.filter((item) => item.kind === "window"
+  && item.x >= BACK_WALL.x && item.x + item.width <= BACK_WALL.x + BACK_WALL.width
+  && item.y >= BACK_WALL.y && item.y + item.height <= BACK_WALL.y + BACK_WALL.height);
 
 function rect(ctx, x, y, width, height, fill) {
   const w = Math.round(width);
@@ -128,6 +135,8 @@ const GLYPHS = Object.freeze({
   Q: "010101101110011", R: "110101110101101", S: "011100010001110", T: "111010010010010",
   U: "101101101101111", V: "101101101101010", W: "101101111111101", X: "101101010101101",
   Y: "101101010010010", Z: "111001010100111", "/": "001001010100100", "-": "000000111000000",
+  0: "111101101101111", 1: "010110010010111", 2: "110001010100111", 3: "110001010001110",
+  4: "101101111001001", 5: "111100110001110", 6: "011100111101111",
 });
 
 function glyphs(ctx, value, x, y, fill) {
@@ -157,6 +166,9 @@ function drawDeck(ctx, x, y, width, height, style) {
       const top = y + row;
       rect(ctx, left, top, w, h, style.tones[hash(column + x, row + y) % style.tones.length]);
       rect(ctx, left + 1, top, w - 2, 1, style.light);
+      // Recessed seams and a bevel distinguish metal plates from a flat grid.
+      rect(ctx, left, top + h - 1, w, 1, style.base);
+      rect(ctx, left + w - 1, top + 1, 1, h - 2, style.base);
       if (w >= 10 && h >= 7) {
         px(ctx, left + 3, top + 3, style.light);
         px(ctx, left + w - 4, top + h - 3, style.base);
@@ -191,6 +203,47 @@ function drawFloors(ctx) {
   drawDeck(ctx, CORRIDOR.x, CORRIDOR.y, CORRIDOR.width, CORRIDOR.height, FLOOR_STYLES.hall);
 }
 
+// Architectural floor details are derived from rooms, never new obstacles.
+function drawRoomAtmosphere(ctx) {
+  for (const [index, room] of ROOMS.entries()) {
+    const color = ACCENT[room.accent];
+    const bottom = room.y + room.height;
+    // Layered, hard-edged pools keep the pixels crisp and the walking area legible.
+    for (let band = 0; band < 4; band += 1) {
+      rect(ctx, room.x + 8 + band * 6, bottom - 12 - band * 6,
+        room.width - 16 - band * 12, 6, `${color}0${6 + band}`);
+    }
+    // Each room has a numbered service hatch, not another floating UI label.
+    const left = room.x + room.width - 50;
+    const top = bottom - 23;
+    rect(ctx, left, top, 34, 13, C.ink);
+    frame(ctx, left, top, 34, 13, C.woodLight);
+    glyphs(ctx, `0${index + 1}`, left + 4, top + 4, color);
+    for (let vent = 0; vent < 4; vent += 1) rect(ctx, left + 18 + vent * 3, top + 4, 1, 5, C.woodLight);
+    // Inset perimeter wiring stays on the floor, behind furniture and actors.
+    rect(ctx, room.x + 5, room.y + 14, 1, room.height - 30, `${color}35`);
+    for (let y = room.y + 28; y < bottom - 30; y += 24) {
+      rect(ctx, room.x + 4, y, 3, 6, C.woodDark);
+      px(ctx, room.x + 5, y + 1, color);
+    }
+  }
+}
+
+function drawWayfinding(ctx) {
+  for (const door of DOORS) {
+    const room = ROOMS.find((item) => item.id === door.room);
+    const color = ACCENT[room.accent];
+    const cx = door.x + Math.floor(door.width / 2);
+    const north = door.y < CORRIDOR.y;
+    const y = north ? CORRIDOR.y + 3 : CORRIDOR.y + CORRIDOR.height - 7;
+    for (let step = 0; step < 3; step += 1) {
+      const dy = north ? step : 2 - step;
+      rect(ctx, cx - step, y + dy, step * 2 + 1, 1, color);
+    }
+    rect(ctx, cx - 9, y + (north ? 5 : -2), 18, 1, `${color}65`);
+  }
+}
+
 function drawRug(ctx, item) {
   const { x, y, width: w, height: h } = item;
   if (item.variant === "antistatic") {
@@ -214,9 +267,27 @@ function drawRug(ctx, item) {
   rect(ctx, x + 4, y + 4, w - 8, h - 8, palette.field);
   if (item.variant === "runner") {
     rect(ctx, x + 6, y + 7, w - 12, 1, palette.stripe);
-    for (let step = 10; step < w - 8; step += 28) {
-      rect(ctx, x + step, y + 6, 3, 3, palette.accent);
-      px(ctx, x + step + 3, y + 7, palette.accent);
+    for (let step = 12; step < w - 12; step += 40) {
+      rect(ctx, x + step, y + 6, 8, 1, palette.accent);
+      rect(ctx, x + step + 2, y + 9, 8, 1, palette.stripe);
+    }
+  } else if (item.variant === "weave") {
+    // A backlit modular display floor in the project gallery.
+    for (let row = 9; row < h - 8; row += 12) {
+      for (let col = 10; col < w - 10; col += 16) {
+        frame(ctx, x + col, y + row, 9, 7, palette.base);
+        px(ctx, x + col + 4, y + row + 3, palette.accent);
+      }
+    }
+    rect(ctx, x + 10, y + 5, 24, 1, palette.accent);
+  } else if (item.variant === "teal" || item.variant === "sage") {
+    // PCB traces in engineering and a connected-node diagram in research.
+    const cy = y + Math.floor(h / 2);
+    rect(ctx, x + 10, cy, w - 20, 1, palette.base);
+    for (let col = 12; col < w - 12; col += 22) {
+      const nodeY = cy + (col % 3 ? -5 : 3);
+      rect(ctx, x + col + 2, Math.min(cy, nodeY), 1, Math.abs(cy - nodeY) + 1, palette.stripe);
+      frame(ctx, x + col, nodeY, 5, 5, palette.accent);
     }
   } else {
     for (let row = 8; row < h - 6; row += 8) rect(ctx, x + 6, y + row, w - 12, 1, palette.base);
@@ -262,11 +333,12 @@ function drawLampPools(ctx, time) {
   }
 }
 
-function drawLight(ctx, item, time) {
+function drawLight(ctx, item, time, environment) {
+  if (!EXTERIOR_WINDOWS.some((window) => window.room === item.room)) return;
   const { x, y, width: w, height: h } = item;
   for (let row = 0; row < h; row += 2) {
     const shift = Math.floor(row * 0.5);
-    rect(ctx, x + shift, y + row, w - 8, 2, "rgba(69, 243, 255, .15)");
+    rect(ctx, x + shift, y + row, w - 8, 2, `${environment.light}26`);
     rect(ctx, x + shift + Math.floor((w - 8) / 2), y + row, 1, 2, "rgba(40, 89, 140, .10)");
   }
   rect(ctx, x + 4, y + Math.floor(h / 2), w - 8, 1, "rgba(40, 89, 140, .10)");
@@ -310,6 +382,14 @@ function drawSlab(ctx, wall) {
   rect(ctx, x, y + h - 3, w, 3, C.walnutDark);
   rect(ctx, x, y + h - 3, w, 1, C.teal);
   rect(ctx, x + 2, y + h - 2, Math.max(1, w - 4), 1, C.tealDark);
+  // Maintenance conduit and grilles make the walls read as architecture.
+  if (w >= 48 && h >= 20) {
+    rect(ctx, x + 4, y + 5, w - 8, 1, C.brassDark);
+    for (let left = x + 10; left + 12 < x + w - 6; left += 56) {
+      rect(ctx, left, y + 8, 12, 8, C.woodDark);
+      for (let slot = 0; slot < 3; slot += 1) rect(ctx, left + 2, y + 9 + slot * 2, 8, 1, C.woodLight);
+    }
+  }
 }
 
 function drawWalls(ctx) {
@@ -410,7 +490,7 @@ function drawRoomSign(ctx, room) {
 
 // ---- wall hangings --------------------------------------------------------
 
-function drawWindow(ctx, item, time) {
+function drawWindow(ctx, item, time, environment) {
   const { x, y, width: w, height: h } = item;
   const shutter = CURTAINS[item.variant] ?? CURTAINS.coral;
   const cw = w >= 50 ? 8 : 6;
@@ -419,22 +499,35 @@ function drawWindow(ctx, item, time) {
   const glassH = h - 7;
   rect(ctx, x, y, w, h, C.walnutDark);
   frame(ctx, x, y, w, h, C.brass);
-  rect(ctx, gx, y + 3, gw, glassH, C.skyDeep);
-  const band = Math.max(1, Math.floor(glassH / 4));
-  rect(ctx, gx, y + 3 + band, gw, band, C.skyMid);
-  rect(ctx, gx, y + 3 + band * 2, gw, band, C.skyLight);
-  rect(ctx, gx, y + 3 + band * 3, gw, glassH - band * 3, C.skyGlow);
-  for (let column = 0; column < gw; column += 4) {
-    const height = 2 + hash(column, x) % Math.max(1, glassH - 2);
-    const width = Math.min(3, gw - column);
-    const top = y + 3 + glassH - height;
-    rect(ctx, gx + column, top, width, height, C.ink);
-    for (let row = 2; row < height - 1; row += 3) px(ctx, gx + column + 1, top + row, column % 8 ? C.cyan : C.magenta);
-  }
-  for (let drop = 0; drop < 3; drop += 1) {
-    const dx = hash(drop, x) % gw;
-    const dy = (hash(drop, y) + Math.floor(time / 150)) % Math.max(1, glassH - 1);
-    rect(ctx, gx + dx, y + 3 + dy, 1, 2, "rgba(145, 250, 255, .28)");
+  if (EXTERIOR_WINDOWS.includes(item)) {
+    rect(ctx, gx, y + 3, gw, glassH, environment.skyDeep);
+    const band = Math.max(1, Math.floor(glassH / 4));
+    rect(ctx, gx, y + 3 + band, gw, band, environment.skyMid);
+    rect(ctx, gx, y + 3 + band * 2, gw, band, environment.skyLight);
+    rect(ctx, gx, y + 3 + band * 3, gw, glassH - band * 3, environment.skyGlow);
+    for (let column = 0; column < gw; column += 4) {
+      const height = 2 + hash(column, x) % Math.max(1, glassH - 2);
+      const width = Math.min(3, gw - column);
+      const top = y + 3 + glassH - height;
+      rect(ctx, gx + column, top, width, height, environment.city);
+      for (let row = 2; row < height - 1; row += 3) {
+        px(ctx, gx + column + 1, top + row, column % 8 ? environment.cityWindow : environment.cityAccent);
+      }
+    }
+    for (let drop = 0; drop < 3; drop += 1) {
+      const dx = hash(drop, x) % gw;
+      const dy = (hash(drop, y) + Math.floor(time / 150)) % Math.max(1, glassH - 1);
+      rect(ctx, gx + dx, y + 3 + dy, 1, 2, "rgba(145, 250, 255, .28)");
+    }
+  } else {
+    // Interior glazing: wall panels and a horizontal corridor floor/rail,
+    // with a glass reflection instead of sky, towers or rain.
+    rect(ctx, gx, y + 3, gw, glassH, C.creamShade);
+    const floorY = y + 3 + Math.floor(glassH / 2);
+    rect(ctx, gx, floorY, gw, y + 3 + glassH - floorY, FLOOR_STYLES.hall.tones[0]);
+    rect(ctx, gx, floorY, gw, 1, C.teal);
+    for (let column = 4; column < gw; column += 10) rect(ctx, gx + column, y + 3, 1, floorY - y - 3, C.wood);
+    rect(ctx, gx + 2, y + 4, 1, glassH - 2, "rgba(145, 250, 255, .18)");
   }
   rect(ctx, gx + Math.floor(gw / 2), y + 3, 1, glassH, C.woodLight);
   for (const left of [x + 1, x + w - cw - 1]) {
@@ -942,6 +1035,11 @@ function drawDeveloperWorkstation(ctx, s, time) {
   rect(ctx, x + w - 12, y + 14, 6, h - 14, "#29344c");
   rect(ctx, x + 12, y + 14, w - 24, h - 14, "rgba(4, 7, 19, .45)");
   rect(ctx, x + w - 32, y + 18, 18, h - 20, "#2f3036");
+  for (const fanY of [y + 22, y + 30]) {
+    frame(ctx, x + w - 25, fanY, 7, 7, C.teal);
+    rect(ctx, x + w - 23, fanY + 2, 3, 3, C.ink);
+    px(ctx, x + w - 22, fanY + 3, C.cyan);
+  }
   rect(ctx, x + w - 31, y + 19, 2, h - 22, [C.coral, C.gold, C.sage, C.teal][Math.floor(time / 400) % 4]);
   rect(ctx, x + 14, y + 16, w - 48, 2, "#29344c");
   rect(ctx, x - 1, y, w + 2, 14, "#3e5874");
@@ -1415,19 +1513,22 @@ export function renderWorld(ctx, player, nearby, time = 0, reducedMotion = false
   // Ambient animation (lamps, LEDs, dust motes, doors) all runs on this clock,
   // which is pinned to zero when the user prefers reduced motion.
   const ambient = reducedMotion ? 0 : time;
+  const environment = scene.environment ?? NIGHT_ENVIRONMENT;
   ctx.save();
   ctx.imageSmoothingEnabled = false;
   rect(ctx, 0, 0, WORLD.width, WORLD.height, C.ink);
   drawFloors(ctx);
   for (const item of SCENERY) if (item.layer === "floor" && item.kind === "rug") drawRug(ctx, item);
+  drawRoomAtmosphere(ctx);
+  drawWayfinding(ctx);
   drawNeonRails(ctx, ambient);
   drawLampPools(ctx, ambient);
   drawWallShadows(ctx);
   drawWalls(ctx);
   drawDoors(ctx, ambient, scene.doors);
   for (const room of ROOMS) drawRoomSign(ctx, room);
-  for (const item of SCENERY) if (item.layer === "wall") WALL_DRAWERS[item.kind](ctx, item, ambient);
-  for (const item of SCENERY) if (item.layer === "floor" && item.kind === "light") drawLight(ctx, item, ambient);
+  for (const item of SCENERY) if (item.layer === "wall") WALL_DRAWERS[item.kind](ctx, item, ambient, environment);
+  for (const item of SCENERY) if (item.layer === "floor" && item.kind === "light") drawLight(ctx, item, ambient, environment);
 
   // Both people and the furniture share one stable depth sort. An occupied
   // chair must remain behind its seated visitor even when its base is lower.
@@ -1442,6 +1543,16 @@ export function renderWorld(ctx, player, nearby, time = 0, reducedMotion = false
     draw: () => drawDanial(ctx, scene.danial, ambient, reducedMotion) });
   ordered.sort((a, b) => a.base - b.base);
   for (const item of ordered) item.draw(ctx, ambient);
+
+  // Soft light lifts midtones without washing out dark pixel outlines or
+  // changing sprite geometry. UI markers and labels stay crisp above the light.
+  // This follows real time even when reduced motion pins ambient animation.
+  if (environment.ambient !== NIGHT_ENVIRONMENT.ambient) {
+    ctx.save();
+    ctx.globalCompositeOperation = "soft-light";
+    rect(ctx, 0, 0, WORLD.width, WORLD.height, environment.ambient);
+    ctx.restore();
+  }
 
   for (const station of INTERACTABLES) {
     drawStationMarker(ctx, station, nearby, time, reducedMotion, visited.has(station.panel));

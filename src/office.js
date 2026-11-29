@@ -1,5 +1,6 @@
 import { WORLD, ROOMS, PLAYER_SIZE, findNearbyAction, createPlayerState, actionAt, toggleSeat, advanceSeatAnimation } from "./world.js";
 import { renderWorld } from "./renderer.js";
+import { getEnvironment } from "./environment.js";
 import { drawVisitorSprite } from "./sprite.js";
 import { createDanial, advanceDanial, danialAction, startDanialConversation, endDanialConversation } from "./danial.js";
 import { createDoorStates, advanceDoors, stepThroughDoors } from "./doors.js";
@@ -28,6 +29,7 @@ export function bootOffice(root = document) {
   const context = canvas?.getContext("2d", { alpha: false });
   let player = createPlayerState();
   let clockDate = new Date();
+  let environment = getEnvironment(clockDate);
   let clockSecond = Math.floor(clockDate.getTime() / 1000);
   let danial = createDanial(clockDate);
   let doors = createDoorStates();
@@ -93,6 +95,7 @@ export function bootOffice(root = document) {
     if (second !== clockSecond) {
       clockDate = new Date(second * 1000);
       clockSecond = second;
+      environment = getEnvironment(clockDate);
     }
     if (ui.isPlaying()) {
       player = advanceSeatAnimation(player, elapsed, reducedMotion.matches);
@@ -112,16 +115,23 @@ export function bootOffice(root = document) {
       ui.setDanial(danial, clockDate);
       hudKey = nextHUDKey;
     }
-    renderWorld(worldContext, player, nearby, now, reducedMotion.matches, ui.getVisited(), { danial, doors });
+    renderWorld(worldContext, player, nearby, now, reducedMotion.matches, ui.getVisited(), { danial, doors, environment });
     view = getWorldView(bounds.width, bounds.height, player);
-    context.fillStyle = "#080e1d";
+    context.fillStyle = environment.skyDeep;
     context.fillRect(0, 0, canvas.width, canvas.height);
-    // A quiet circuit grid extends the district into any letterboxed space.
-    for (let y = 0; y < canvas.height; y += 16) {
-      for (let x = 0; x < canvas.width; x += 16) {
-        context.fillStyle = (x + y) % 32 ? "#14283d" : "#1c2441";
-        context.fillRect(x, y, 1, 16);
-        context.fillRect(x, y, 16, 1);
+    // Quiet city silhouettes frame the district instead of a competing grid.
+    // These are screen-space scenery only; pointer coordinates stay world-based.
+    for (let x = 0; x < canvas.width; x += 24) {
+      const height = 32 + ((x * 7) % 83);
+      const top = canvas.height - height;
+      context.fillStyle = environment.city;
+      context.fillRect(x, top, 20, height);
+      context.fillStyle = environment.cityEdge;
+      context.fillRect(x, top, 20, 1);
+      for (let y = top + 8; y < canvas.height - 4; y += 10) {
+        context.fillStyle = (x + y) % 3 ? environment.cityWindow : environment.cityAccent;
+        context.fillRect(x + 5, y, 2, 3);
+        context.fillRect(x + 12, y, 2, 3);
       }
     }
     context.drawImage(buffer, -view.x, -view.y);

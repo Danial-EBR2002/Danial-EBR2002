@@ -171,3 +171,13 @@ test("cyberpunk presentation preserves the playable shell and readable fallback"
   assert.ok(game.includes('data-interact'));
   assert.ok(game.includes('href="./portfolio.html"'));
 });
+
+test("game HUD and visitor controls have dedicated rows outside the canvas", () => {
+  const styles = readFileSync(new URL("../office.css", import.meta.url), "utf8");
+  assert.match(styles, /\.stage\s*\{[^}]*grid-template-rows:\s*auto minmax\(0,1fr\) auto/);
+  assert.match(styles, /#game-canvas\s*\{[^}]*grid-row:\s*2/);
+  assert.match(styles, /\.scene-hud\s*\{[^}]*grid-row:\s*1/);
+  assert.match(styles, /\.scene-footer\s*\{[^}]*grid-row:\s*3/);
+  assert.match(game, /class="scene-footer">[\s\S]*?id="player-portrait"[\s\S]*?data-pause-world/);
+  assert.match(game, /class="welcome-route"/);
+});
