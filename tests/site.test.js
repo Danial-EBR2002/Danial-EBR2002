@@ -181,3 +181,21 @@ test("game HUD and visitor controls have dedicated rows outside the canvas", () 
   assert.match(game, /class="scene-footer">[\s\S]*?id="player-portrait"[\s\S]*?data-pause-world/);
   assert.match(game, /class="welcome-route"/);
 });
+
+test("game dialogs use a locally hosted pixel font without changing the readable portfolio", () => {
+  const styles = readFileSync(new URL("../office.css", import.meta.url), "utf8");
+  const font = readFileSync(new URL("../assets/fonts/pixelify-sans.ttf", import.meta.url));
+  const license = readFileSync(new URL("../assets/fonts/OFL.txt", import.meta.url), "utf8");
+  assert.equal(font.readUInt32BE(0), 0x00010000, "the bundled asset is a TrueType font, not an error page");
+  assert.match(license, /Pixelify Sans Project Authors/);
+  assert.match(license, /SIL OPEN FONT LICENSE Version 1.1/);
+  assert.match(styles, /@font-face\s*\{[^}]*font-family:\s*"Pixelify Sans";[^}]*src:\s*url\("\.\/assets\/fonts\/pixelify-sans\.ttf"\)[^}]*font-weight:\s*400 700;[^}]*font-display:\s*swap;/);
+  assert.match(styles, /\.info-dialog\s*\{[^}]*--mono:\s*"Pixelify Sans"[^}]*font-family:\s*var\(--mono\)/);
+  assert.match(styles, /\.conversation\s*\{[^}]*font:\s*18px\/1\.6 var\(--mono\)/);
+  assert.match(styles, /\.pixel-button\.conversation-file\s*\{[^}]*font-size:\s*16px;/, "file actions must override the generic button's smaller text size");
+  assert.match(styles, /\.info-dialog \.archive-panel__body\s*\{[^}]*font:\s*18px\/1\.6 var\(--mono\)/);
+  assert.doesNotMatch(styles, /conversation-language|\[lang="fa"\]/);
+  assert.doesNotMatch(styles.match(/:root\s*\{[^}]*\}/)?.[0] ?? "", /Pixelify Sans/);
+  assert.doesNotMatch(readFileSync(new URL("../styles.css", import.meta.url), "utf8"), /Pixelify Sans/);
+  assert.doesNotMatch(page, /pixelify-sans|office\.css/);
+});

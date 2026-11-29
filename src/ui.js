@@ -1,6 +1,6 @@
 import { GITHUB_PROFILE, PANELS, PROJECTS } from "./portfolio-data.js";
 import { PANEL_IDS, createPlayerState } from "./world.js";
-import { getDanialTopics, getDanialGreeting, getDanialActivityLabel, translateDialogue } from "./conversations.js";
+import { getDanialTopics, getDanialGreeting, getDanialActivityLabel } from "./conversations.js";
 import { drawPlayerSprite } from "./sprite.js";
 
 function makeElement(tag, className, textContent) {
@@ -72,7 +72,7 @@ export function createPortfolioUI(onModeChange = () => {}, onWorldInteract = () 
   let lastTrigger = null;
   let activeMode = "explore";
   let nearbyStation = null;
-  let conversationLocale = "fa"; // Persian-first; the choice lasts for this page visit.
+
   const visited = new Set();
   const progressCount = document.getElementById("file-progress-count");
   const progressBar = document.getElementById("file-progress-bar");
@@ -215,25 +215,13 @@ export function createPortfolioUI(onModeChange = () => {}, onWorldInteract = () 
   function openConversation(danial, trigger = canvas) {
     if (!dialog || !title || !content || danial?.id !== "danial") return false;
     lastTrigger = trigger instanceof HTMLElement ? trigger : canvas;
-    let selectedTopicId = null;
+    resetDialoguePresentation();
 
     function renderConversation() {
-      const locale = conversationLocale;
-      const t = (source) => translateDialogue(locale, source);
-      const topics = getDanialTopics(locale);
-      const numbers = new Intl.NumberFormat(locale === "fa" ? "fa-IR" : "en-US");
-      dialog.setAttribute("lang", locale);
-      dialog.setAttribute("dir", locale === "fa" ? "rtl" : "ltr");
-      status?.setAttribute("lang", locale);
-      status?.setAttribute("dir", locale === "fa" ? "rtl" : "ltr");
-      readerStatus?.setAttribute("lang", locale);
-      title.textContent = t("Talk to Danial");
-      if (kicker) kicker.textContent = t("IN-WORLD CONVERSATION / AUTHORED PORTFOLIO DIALOGUE");
-      const system = document.querySelector("[data-dialog-system-label]");
-      const close = document.querySelector("[data-dialog-close-label]");
-      if (system) system.textContent = t("TERMINAL SESSION");
-      if (close) close.textContent = t("CLOSE");
-      document.querySelector("[data-close-dialog]")?.setAttribute("aria-label", t("Close conversation"));
+      const topics = getDanialTopics();
+      title.textContent = "Talk to Danial";
+      if (kicker) kicker.textContent = "IN-WORLD CONVERSATION / AUTHORED PORTFOLIO DIALOGUE";
+      document.querySelector("[data-close-dialog]")?.setAttribute("aria-label", "Close conversation");
 
       const conversation = makeElement("section", "conversation");
       const transmission = makeElement("div", "conversation-transmission");
@@ -245,41 +233,24 @@ export function createPortfolioUI(onModeChange = () => {}, onWorldInteract = () 
       const portraitContext = portrait.getContext?.("2d");
       if (portraitContext) drawPlayerSprite(portraitContext, createPlayerState(7, 9), 0, true);
       const identity = makeElement("div", "conversation-identity");
-      identity.append(makeElement("span", "conversation-channel", t("IN PERSON / LOCAL SESSION")),
-        makeElement("h3", "conversation-name", t("Danial Ebrazeh")),
-        makeElement("span", "conversation-activity", getDanialActivityLabel(danial, locale)));
+      identity.append(makeElement("span", "conversation-channel", "IN PERSON / LOCAL SESSION"),
+        makeElement("h3", "conversation-name", "Danial Ebrazeh"),
+        makeElement("span", "conversation-activity", getDanialActivityLabel(danial)));
       speaker.append(portrait, identity);
       const playerLine = makeElement("p", "conversation-player-line");
       playerLine.hidden = true;
-      const reply = makeElement("p", "conversation-reply", getDanialGreeting(danial, locale));
+      const reply = makeElement("p", "conversation-reply", getDanialGreeting(danial));
       reply.setAttribute("role", "status");
       reply.setAttribute("aria-live", "polite");
       reply.setAttribute("tabindex", "0");
       transmission.append(speaker, playerLine, reply,
-        makeElement("p", "conversation-note", t("Scripted portfolio dialogue. No message is sent.")));
+        makeElement("p", "conversation-note", "Scripted portfolio dialogue. No message is sent."));
 
       const responses = makeElement("div", "conversation-responses");
-      const languages = makeElement("div", "conversation-languages");
-      languages.setAttribute("role", "group");
-      languages.setAttribute("aria-label", t("Conversation language"));
-      for (const [code, label] of [["fa", "فارسی"], ["en", "English"]]) {
-        const button = makeElement("button", "conversation-language", label);
-        button.type = "button";
-        button.dataset.dialogueLanguage = code;
-        button.setAttribute("lang", code);
-        button.setAttribute("dir", code === "fa" ? "rtl" : "ltr");
-        button.setAttribute("aria-pressed", String(locale === code));
-        button.addEventListener("click", () => {
-          conversationLocale = code;
-          renderConversation();
-          content.querySelector(`[data-dialogue-language="${code}"]`)?.focus({ preventScroll: true });
-        });
-        languages.append(button);
-      }
-      responses.append(languages, makeElement("p", "conversation-response-label", t("CHOOSE YOUR RESPONSE")));
+      responses.append(makeElement("p", "conversation-response-label", "CHOOSE YOUR RESPONSE"));
       const choices = makeElement("div", "conversation-choices");
       choices.setAttribute("role", "group");
-      choices.setAttribute("aria-label", t("Ask Danial about himself"));
+      choices.setAttribute("aria-label", "Ask Danial about himself");
       const fileButton = makeElement("button", "pixel-button conversation-file");
       fileButton.type = "button";
       fileButton.hidden = true;
@@ -288,8 +259,7 @@ export function createPortfolioUI(onModeChange = () => {}, onWorldInteract = () 
 
       function selectTopic(topic, button, focus = true) {
         selectedTopic = topic;
-        selectedTopicId = topic.id;
-        playerLine.textContent = `${t("YOU")} // ${topic.question}`;
+        playerLine.textContent = `YOU // ${topic.question}`;
         playerLine.hidden = false;
         reply.textContent = topic.answer;
         reply.scrollTop = 0;
@@ -308,9 +278,9 @@ export function createPortfolioUI(onModeChange = () => {}, onWorldInteract = () 
         button.setAttribute("aria-keyshortcuts", String(index + 1));
         const copy = makeElement("span", "conversation-choice-copy");
         copy.append(makeElement("small", "conversation-topic", topic.tag), makeElement("span", "", topic.question));
-        const arrow = makeElement("span", "conversation-choice-arrow", locale === "fa" ? "‹" : "›");
+        const arrow = makeElement("span", "conversation-choice-arrow", "›");
         arrow.setAttribute("aria-hidden", "true");
-        const number = makeElement("kbd", "conversation-number", numbers.format(index + 1));
+        const number = makeElement("kbd", "conversation-number", String(index + 1));
         number.setAttribute("dir", "ltr");
         button.append(number, copy, arrow);
         button.addEventListener("click", () => selectTopic(topic, button));
@@ -321,15 +291,13 @@ export function createPortfolioUI(onModeChange = () => {}, onWorldInteract = () 
       });
       const goodbye = makeElement("button", "conversation-goodbye");
       goodbye.type = "button";
-      goodbye.append(makeElement("kbd", "", "Esc"), makeElement("span", "", t("Leave conversation")));
+      goodbye.append(makeElement("kbd", "", "Esc"), makeElement("span", "", "Leave conversation"));
       goodbye.addEventListener("click", () => dialog.close());
       responses.append(choices, fileButton, goodbye,
-        makeElement("p", "conversation-controls", t("1–5 CHOOSE · ↑↓ SELECT · ENTER REPLY")));
+        makeElement("p", "conversation-controls", "1–5 CHOOSE · ↑↓ SELECT · ENTER REPLY"));
       conversation.append(transmission, responses);
       content.replaceChildren(conversation);
-      const selected = topics.find((topic) => topic.id === selectedTopicId);
-      if (selected) selectTopic(selected, choices.querySelector(`[data-topic="${selected.id}"]`), false);
-      setStatus(t("Talking to Danial. Choose a topic, or close the conversation to keep exploring."));
+      setStatus("Talking to Danial. Choose a topic, or close the conversation to keep exploring.");
     }
 
     renderConversation();

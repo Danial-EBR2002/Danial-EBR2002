@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { createPortfolioUI } from "../src/ui.js";
 import { GITHUB_PROFILE, PANELS, PROJECTS } from "../src/portfolio-data.js";
 import { PANEL_IDS } from "../src/world.js";
+import { DANIAL_TOPICS } from "../src/conversations.js";
 
 const page = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 
@@ -355,9 +356,9 @@ test("talking to Danial uses authored choices and discovers only an explicitly o
   assert.equal(ui.openConversation(danial), true);
   assert.equal(get("info-dialog").classList.contains("is-conversation"), true);
   assert.equal(root.body.classList.contains("has-conversation"), true);
-  assert.equal(get("info-dialog").getAttribute("lang"), "fa");
-  assert.equal(get("info-dialog").getAttribute("dir"), "rtl");
-  get("dialog-content").querySelector('[data-dialogue-language="en"]').fire("click");
+  assert.equal(get("info-dialog").getAttribute("lang"), "en");
+  assert.equal(get("info-dialog").getAttribute("dir"), "ltr");
+  assert.equal(get("dialog-content").querySelector("[data-dialogue-language]"), null);
   assert.equal(get("dialog-title").textContent, "Talk to Danial");
   assert.match(get("dialog-kicker").textContent, /AUTHORED/);
   assert.match(get("dialog-content").textContent, /logic, creativity and determination/);
@@ -437,7 +438,7 @@ test("game dialogue supports numbered responses, arrow selection and the file sh
   const selection = root.fire("keydown", { key: "4" });
   assert.equal(selection.defaultPrevented, true);
   assert.equal(choices[3].getAttribute("aria-pressed"), "true");
-  assert.match(get("dialog-content").querySelector(".conversation-player-line").textContent, /شما \/\/ در MOBIC/);
+  assert.match(get("dialog-content").querySelector(".conversation-player-line").textContent, /YOU \/\/ What do you want to build at MOBIC/);
   assert.equal(ui.getVisited().size, 0);
   root.fire("keydown", { key: "f" });
   assert.equal(get("dialog-title").textContent, PANELS["command-center"].title);
@@ -455,21 +456,25 @@ test("dialogue shortcuts ignore modifiers, repetition and unavailable responses"
   assert.equal(ui.getVisited().size, 0);
 });
 
-test("language switching preserves the personal topic and never discovers a file", (t) => {
+test("every conversation topic and control stays in English without a language selector", (t) => {
   const { ui, get, root } = fixture(t);
   ui.openConversation({ id: "danial", arrived: true, activity: { label: "Coding" } });
-  get("dialog-content").querySelector('[data-topic="interests"]').fire("click");
-  assert.match(get("dialog-content").querySelector(".conversation-reply").textContent, /داستایفسکی/);
-  assert.equal(get("dialog-content").querySelector(".conversation-file").hidden, true);
-  get("dialog-content").querySelector('[data-dialogue-language="en"]').fire("click");
   assert.equal(get("info-dialog").getAttribute("lang"), "en");
   assert.equal(get("info-dialog").getAttribute("dir"), "ltr");
-  assert.match(get("dialog-content").querySelector(".conversation-reply").textContent, /Dostoevsky/);
-  assert.equal(get("dialog-content").querySelector('[data-topic="interests"]').getAttribute("aria-pressed"), "true");
-  assert.equal(root.activeElement.dataset.dialogueLanguage, "en");
-  get("dialog-content").querySelector('[data-dialogue-language="fa"]').fire("click");
-  assert.equal(get("info-dialog").getAttribute("dir"), "rtl");
-  assert.match(get("dialog-content").querySelector(".conversation-reply").textContent, /داستایفسکی/);
+  assert.equal(get("dialog-content").querySelector("[data-dialogue-language]"), null);
+  assert.equal(root.querySelector("[data-close-dialog]").getAttribute("aria-label"), "Close conversation");
+  assert.equal(get("game-status").getAttribute("lang"), "en");
+  assert.equal(get("screen-reader-status").getAttribute("lang"), "en");
+  for (const [index, topic] of DANIAL_TOPICS.entries()) {
+    const choice = get("dialog-content").querySelector(`[data-topic="${topic.id}"]`);
+    assert.equal(choice.querySelector(".conversation-number").textContent, String(index + 1));
+    choice.fire("click");
+    assert.equal(get("dialog-content").querySelector(".conversation-reply").textContent, topic.answer);
+    assert.equal(get("dialog-content").querySelector(".conversation-player-line").textContent, `YOU // ${topic.question}`);
+    assert.equal(choice.getAttribute("aria-pressed"), "true");
+    assert.equal(root.activeElement, choice);
+    assert.doesNotMatch(get("info-dialog").textContent, /[\u0600-\u06ff]/);
+  }
   assert.equal(ui.getVisited().size, 0);
   get("info-dialog").close();
   assert.equal(get("info-dialog").getAttribute("dir"), "ltr");
@@ -498,16 +503,18 @@ test("personal answers hide stale links and accept Persian response keys", (t) =
   assert.equal(ui.getVisited().size, 1);
 });
 
-test("reply scrolling keeps native arrow behavior and language survives reopening", (t) => {
+test("reply scrolling keeps native arrow behavior and reopened dialogs remain English", (t) => {
   const { ui, get, root } = fixture(t);
   const actor = { id: "danial", arrived: true, activity: { label: "Coding" } };
   ui.openConversation(actor);
   const reply = get("dialog-content").querySelector(".conversation-reply");
   const event = root.fire("keydown", { key: "ArrowDown", target: reply });
   assert.equal(Boolean(event.defaultPrevented), false);
-  get("dialog-content").querySelector('[data-dialogue-language="en"]').fire("click");
+
   get("info-dialog").close();
   ui.openConversation(actor);
   assert.equal(get("info-dialog").getAttribute("lang"), "en");
-  assert.equal(get("dialog-content").querySelector('[data-dialogue-language="en"]').getAttribute("aria-pressed"), "true");
+  assert.equal(get("info-dialog").getAttribute("dir"), "ltr");
+  assert.match(get("dialog-content").querySelector(".conversation-reply").textContent, /Hey, I’m Danial/);
+  assert.equal(get("dialog-content").querySelector("[data-dialogue-language]"), null);
 });
