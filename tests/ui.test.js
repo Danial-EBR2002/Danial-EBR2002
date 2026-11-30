@@ -527,7 +527,7 @@ test("game dialogue supports numbered responses, arrow selection and the file sh
   const selection = root.fire("keydown", { key: "4" });
   assert.equal(selection.defaultPrevented, true);
   assert.equal(choices[3].getAttribute("aria-pressed"), "true");
-  assert.match(get("dialog-content").querySelector(".conversation-player-line").textContent, /YOU \/\/ What do you want to build at MOBIC/);
+  assert.match(get("dialog-content").querySelector(".conversation-player-line").textContent, /YOU \/\/ What do you want to build at Jupiter/);
   assert.equal(ui.getVisited().size, 0);
   root.fire("keydown", { key: "f" });
   assert.equal(get("dialog-title").textContent, PANELS["command-center"].title);

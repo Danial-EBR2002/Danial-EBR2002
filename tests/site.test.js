@@ -62,11 +62,23 @@ test("all original project facts, technologies, URLs and internal notes survive 
 });
 
 test("profile facts and confidential research boundaries remain in the initial document", () => {
-  for (const fact of ["Chief Software &amp; Information Officer", "MOBIC", "Computer Engineering undergraduate", "Software-Defined Networking", "Research details remain confidential.", "The Impact of Linguistic Data and Corpus Tools on Teaching Lexically Ambiguous Words to Non-Persian Speakers", "danialebrazeh@gmail.com"]) {
+  for (const fact of ["Chief Software &amp; Information Officer", "Jupiter", "Computer Engineering undergraduate", "Software-Defined Networking", "Research details remain confidential.", "The Impact of Linguistic Data and Corpus Tools on Teaching Lexically Ambiguous Words to Non-Persian Speakers", "danialebrazeh@gmail.com"]) {
     assert.ok(page.includes(fact), fact);
   }
   assert.ok(page.includes('data-focus="nlp"'));
   assert.ok(page.includes('data-focus="sdn"'));
+});
+
+test("both portfolio views include homelabbing and server management as practical interests", () => {
+  for (const document of [page, game]) {
+    const expertise = document.match(/<section[^>]*id="tech-inventory"[\s\S]*?<\/section>/)?.[0];
+    const research = document.match(/<section[^>]*id="research-lab"[\s\S]*?<\/section>/)?.[0];
+    assert.ok(expertise);
+    assert.ok(research);
+    assert.match(expertise, /<h3>Homelabbing &amp; Server Management<\/h3>/);
+    assert.match(research, /homelabbing and server management as hands-on engineering interests/);
+    assert.match(research, /Research details remain confidential\./);
+  }
 });
 
 test("anchors are unique, local routes exist, and external links have safe attributes", () => {

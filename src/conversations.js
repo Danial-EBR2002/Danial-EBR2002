@@ -3,11 +3,11 @@
 export const DANIAL_TOPICS = Object.freeze([
   Object.freeze({
     id: "about", tag: "INTRODUCTION", question: "Tell me about yourself.", panel: "player-profile",
-    answer: "Hey, I’m Danial, the Chief Software & Information Officer (CSIO) at MOBIC. I’m a software engineer and a technology enthusiast. I believe almost any complicated problem can be solved with the right combination of logic, creativity and determination. Nice to meet you.",
+    answer: "Hey, I’m Danial, the Chief Software & Information Officer (CSIO) at Jupiter. I’m a software engineer and a technology enthusiast. I believe almost any complicated problem can be solved with the right combination of logic, creativity and determination. Nice to meet you.",
     linkLabel: "Read my background",
     fa: Object.freeze({
       tag: "آشنایی", question: "از خودت می‌گی؟",
-      answer: "سلام، من دانیالم؛ مدیر ارشد نرم‌افزار و اطلاعات در MOBIC. مهندس نرم‌افزارم و به فناوری علاقه دارم. باور دارم بیشتر مسئله‌های پیچیده، با ترکیب درستی از منطق، خلاقیت و پشتکار حل می‌شن. خوشحالم که می‌بینمت.",
+      answer: "سلام، من دانیالم؛ مدیر ارشد نرم‌افزار و اطلاعات در Jupiter. مهندس نرم‌افزارم و به فناوری علاقه دارم. باور دارم بیشتر مسئله‌های پیچیده، با ترکیب درستی از منطق، خلاقیت و پشتکار حل می‌شن. خوشحالم که می‌بینمت.",
       linkLabel: "بیشتر دربارهٔ پیشینه‌ام بخون",
     }),
   }),
@@ -28,11 +28,11 @@ export const DANIAL_TOPICS = Object.freeze([
     }),
   }),
   Object.freeze({
-    id: "work", tag: "MOBIC / CSIO", question: "What do you want to build at MOBIC?", panel: "command-center",
+    id: "work", tag: "Jupiter / CSIO", question: "What do you want to build at Jupiter?", panel: "command-center",
     answer: "As CSIO, I focus on software architecture, IT strategy and systems that help businesses work more intelligently and efficiently. I’m especially interested in backend engineering, enterprise software, AI agents, intelligent automation and complex interconnected systems. My tools include Python, FastAPI, ASP.NET Core, databases and modern web frameworks.\n\nWhat excites me isn’t just writing code. It’s designing something from scratch, solving difficult engineering problems and watching an idea grow into a real, scalable product. I want technology to do more than automate tasks. I want it to change how organizations operate.",
     linkLabel: "Explore my work as CSIO",
     fa: Object.freeze({
-      tag: "نقش من در MOBIC", question: "در MOBIC دقیقاً چی می‌سازی؟",
+      tag: "نقش من در Jupiter", question: "در Jupiter دقیقاً چی می‌سازی؟",
       answer: "در نقش CSIO، تمرکزم روی معماری نرم‌افزار، راهبرد فناوری اطلاعات و ساخت سیستم‌هاییه که به کسب‌وکارها کمک کنن هوشمندتر و کارآمدتر کار کنن. به مهندسی بک‌اند، نرم‌افزارهای سازمانی، عامل‌های هوش مصنوعی، خودکارسازی هوشمند و سیستم‌های پیچیده و به‌هم‌پیوسته علاقهٔ ویژه‌ای دارم. با Python، FastAPI، ASP.NET Core، پایگاه‌های داده و چارچوب‌های مدرن وب کار می‌کنم.\n\nچیزی که هیجان‌زده‌ام می‌کنه فقط کد نوشتن نیست؛ طراحی از صفر، حل مسئله‌های سخت و دیدن تبدیل یک ایده به محصولی واقعی و مقیاس‌پذیره. می‌خوام فناوری فراتر از خودکار کردن کارها بره و شیوهٔ کار سازمان‌ها رو تغییر بده.",
       linkLabel: "بیشتر دربارهٔ کارم در نقش CSIO",
     }),

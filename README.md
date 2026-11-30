@@ -3,14 +3,14 @@
 [![DANIAL.EXE — pixel-art portfolio and engineering workspace](assets/profile-banner.svg)](https://danial-ebr2002.github.io/Danial-EBR2002/)
 
 <a href="https://danial-ebr2002.github.io/Danial-EBR2002/">
-  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=22&duration=3200&pause=1200&color=AA91FF&center=true&vCenter=true&width=720&height=44&lines=Hi%2C+I'm+Danial+Ebrazeh+%F0%9F%91%8B;CSIO+%40+MOBIC+%C2%B7+Computer+Engineering+undergraduate;Backend-focused+full-stack+software+engineer;Engineering+reliable+systems." alt="Typing animation: Danial Ebrazeh, CSIO at MOBIC, backend-focused full-stack software engineer" />
+  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=22&duration=3200&pause=1200&color=AA91FF&center=true&vCenter=true&width=720&height=44&lines=Hi%2C+I'm+Danial+Ebrazeh+%F0%9F%91%8B;CSIO+%40+Jupiter+%C2%B7+Computer+Engineering+undergraduate;Backend-focused+full-stack+software+engineer;Engineering+reliable+systems." alt="Typing animation: Danial Ebrazeh, CSIO at Jupiter, backend-focused full-stack software engineer" />
 </a>
 
 <br />
 
 [![Portfolio](https://img.shields.io/badge/PORTFOLIO-OPEN_DANIAL.EXE-AA91FF?style=for-the-badge&logo=githubpages&logoColor=111020)](https://danial-ebr2002.github.io/Danial-EBR2002/)
 [![Email](https://img.shields.io/badge/EMAIL-danialebrazeh%40gmail.com-65E1E3?style=for-the-badge&logo=gmail&logoColor=111020)](mailto:danialebrazeh@gmail.com)
-[![Role](https://img.shields.io/badge/CSIO-MOBIC-9AE7A7?style=for-the-badge&logoColor=111020)](https://danial-ebr2002.github.io/Danial-EBR2002/)
+[![Role](https://img.shields.io/badge/CSIO-Jupiter-9AE7A7?style=for-the-badge&logoColor=111020)](https://danial-ebr2002.github.io/Danial-EBR2002/)
 [![Status](https://img.shields.io/badge/STATUS-ONLINE-F2CC60?style=for-the-badge&logoColor=111020)](https://github.com/Danial-EBR2002)
 
 </div>
@@ -19,10 +19,11 @@
 
 ### `00 / PLAYER PROFILE`
 
-> I'm the **Chief Software & Information Officer (CSIO) at MOBIC** and a **Computer Engineering undergraduate**. I work across software engineering leadership and IT strategy, with engineering interests in backend systems, enterprise software, intelligent technologies, embedded systems, and IoT.
+> I'm the **Chief Software & Information Officer (CSIO) at Jupiter** and a **Computer Engineering undergraduate**. I work across software engineering leadership and IT strategy, with engineering interests in backend systems, enterprise software, intelligent technologies, embedded systems, IoT, homelabbing, and server management.
 
 - 🧭 **Leadership** — architecture, technical planning, delivery workflows, and aligning engineering with business requirements
 - ⚙️ **Engineering** — API-driven, database-backed applications with FastAPI and ASP.NET Core
+- 🖥️ **Homelabbing & Server Management** — building and maintaining home lab environments and managing servers
 - 🧠 **Research** — NLP and corpus-based language tools; Software-Defined Networking (ongoing)
 - 🔌 **Hardware** — STM32, Arduino, ATmega, ARM-based systems, and sensor integration
 
@@ -50,6 +51,7 @@
 | :--- | :--- |
 | Software and IT leadership | Architecture, technical planning, workflows, delivery, and IT strategy |
 | Backend and systems | Python, FastAPI, C#, ASP.NET Core, REST APIs, SQL, relational and NoSQL databases |
+| Homelabbing & Server Management | Home lab environments, server management, and software/infrastructure integration |
 | Full-stack development | Vue.js, JavaScript, TypeScript, HTML, and CSS |
 | AI and research | PyTorch, machine learning, deep learning, and natural language processing |
 | Embedded and IoT | STM32, Arduino, ATmega, ARM-based systems, embedded C/C++, and sensor integration |
