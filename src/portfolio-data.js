@@ -6,14 +6,21 @@ export const PANELS = Object.freeze({
   "tech-inventory": { title: "Tech Inventory", sectionId: "tech-inventory", file: "FILE 02 / SKILLS" },
   "server-room": { title: "Server Room", sectionId: "server-room", file: "FILE 03 / SYSTEMS" },
   "research-lab": { title: "Research Lab", sectionId: "research-lab", file: "FILE 04 / RESEARCH" },
-  "quest-log": { title: "Quest Log", sectionId: "quest-log", file: "FILE 05 / PUBLIC REPOSITORIES" },
+  "quest-log": { title: "Quest Log", sectionId: "quest-log", file: "FILE 05 / SELECTED PROJECTS" },
   "communication-terminal": { title: "Communication Terminal", sectionId: "communication-terminal", file: "FILE 06 / CONTACT" },
 });
 
-// Public repository metadata and short descriptions were checked against the
-// GitHub account and each repository's public README. No API call is needed
-// when a visitor loads the static site.
+// Public project descriptions follow their repository READMEs; the ERP entry
+// is grounded in the owner's supplied worktree. No API call is needed when
+// a visitor loads the static site. Projects without public links use a note.
 export const PROJECTS = Object.freeze([
+  Object.freeze({
+    title: "Jupiter ERP & BI",
+    focus: "jupiter-erp",
+    note: "Jupiter · customized per company · active development",
+    description: "A company-specific ERP and business-intelligence foundation developed under Jupiter, using MOBIC as a customizable base rather than a packaged product. Its modules cover procurement and AI-assisted proposals, proforma invoicing, internal accounting and finance, HR and payroll, warehousing, CRM, project tracking, and management reporting. The architecture uses a Next.js/TypeScript frontend and FastAPI/MySQL backend, with organization-scoped access, audit trails, and human approval gates. Module integration and deployment verification are ongoing.",
+    technologies: ["Next.js", "TypeScript", "Python", "FastAPI", "MySQL", "Docker"],
+  }),
   // Internal project: it has no public repository, so it carries a `note`
   // instead of a `repository`/`url` pair and renders without a link.
   Object.freeze({

@@ -63,6 +63,14 @@
 <table>
   <tr>
     <td colspan="2" valign="top">
+      <b>🏢 Jupiter ERP &amp; BI</b> — company-specific enterprise systems<br />
+      A customizable ERP and business-intelligence foundation built under Jupiter, using MOBIC as a base rather than a packaged product. Modules span procurement and AI-assisted proposals, proforma invoicing, accounting and finance, HR/payroll, warehousing, CRM, project tracking, and management reporting, with organization-scoped access, audit trails, and human approval gates.<br /><br />
+      <b>Stack:</b> Next.js, TypeScript, Python, FastAPI, MySQL, Docker.<br />
+      <i>Active development; module integration and deployment verification are ongoing. No public source link provided.</i>
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" valign="top">
       <b>🖥️ VM Center Inventory</b> — built for the VM Center of Chamran University<br />
       Role-based web inventory of the center's virtual machines (power state, DNS, IP, ESXi host, vCenter, OS, sensitivity level), imported from Excel workbooks. Readers search, filter, and export; editors update records and import workbooks, with roles enforced server-side. Persian text supported. Internal tool — no public repository.<br /><br />
       <img src="https://img.shields.io/badge/React-61DAFB?style=flat-square&logo=react&logoColor=black" alt="React" />

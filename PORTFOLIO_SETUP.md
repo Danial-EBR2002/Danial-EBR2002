@@ -39,6 +39,8 @@ Exploration and Danial’s movement pause while the arcade is open; closing rest
 
 Public project URLs are preserved. VM Center Inventory remains an internal university tool with no public repository. Undisclosed SDN research stays confidential. Complete project descriptions, technologies and notes are present in the initial HTML, not dependent on an API or script.
 
+Jupiter ERP & BI is presented as a company-specific foundation built on MOBIC, not a packaged product. Its description is grounded in the supplied development worktree's README, ERP scope guide, frontend module catalog, API routes, and dependency manifests. The entry is marked active development because module integration and deployment verification are ongoing. No public source link is supplied; the card uses the existing note-only convention. Keep this entry synchronized across `src/portfolio-data.js`, both HTML views, and the profile README.
+
 With JavaScript disabled, the homepage exposes the complete readable file archive and a route to `portfolio.html`. The readable portfolio’s native mobile menu and project-detail disclosures work without JavaScript; project filtering is progressive enhancement.
 
 ## Local preview

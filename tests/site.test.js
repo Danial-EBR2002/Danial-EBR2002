@@ -10,11 +10,11 @@ const page = readFileSync(new URL("../portfolio.html", import.meta.url), "utf8")
 const office = readFileSync(new URL("../office.html", import.meta.url), "utf8");
 const game = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const escape = (value) => value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#x27;");
-const cards = () => ["systems", "systems", "research", "experiments", "experiments"].map((category) => ({ dataset: { category }, hidden: false }));
+const cards = () => [...page.matchAll(/data-project-card data-category="([^"]+)"/g)].map(([, category]) => ({ dataset: { category }, hidden: false }));
 
 test("project filters show only matching cards and report actual visible counts", () => {
   const projects = cards();
-  const expected = { all: 5, systems: 2, research: 1, experiments: 2 };
+  const expected = { all: 6, systems: 3, research: 1, experiments: 2 };
   for (const filter of PROJECT_FILTERS) {
     assert.deepEqual(filterProjectCards(projects, filter), { filter, visible: expected[filter] });
     assert.equal(projects.filter((card) => !card.hidden).length, expected[filter]);
@@ -25,7 +25,7 @@ test("project filters show only matching cards and report actual visible counts"
 test("invalid filters restore all work, and empty collections are valid", () => {
   const projects = cards();
   filterProjectCards(projects, "research");
-  assert.deepEqual(filterProjectCards(projects, "invalid"), { filter: "all", visible: 5 });
+  assert.deepEqual(filterProjectCards(projects, "invalid"), { filter: "all", visible: 6 });
   assert.ok(projects.every((card) => !card.hidden));
   assert.deepEqual(filterProjectCards([], "systems"), { filter: "systems", visible: 0 });
 });
@@ -59,6 +59,26 @@ test("all original project facts, technologies, URLs and internal notes survive 
   }
   const internalCard = page.match(/<article[^>]*data-focus="vm-center"[\s\S]*?<\/article>/)[0];
   assert.ok(!internalCard.includes('class="project-link"'));
+});
+
+test("Jupiter ERP is a source-grounded, in-development systems project without an invented link", () => {
+  const project = PROJECTS.find((entry) => entry.focus === "jupiter-erp");
+  assert.ok(project);
+  assert.equal(project.title, "Jupiter ERP & BI");
+  assert.match(project.description, /MOBIC as a customizable base rather than a packaged product/);
+  assert.match(project.description, /Module integration and deployment verification are ongoing/);
+  assert.match(project.note, /Jupiter.*active development/);
+  assert.equal(project.url, undefined);
+  assert.equal(project.repository, undefined);
+  assert.deepEqual(project.technologies, ["Next.js", "TypeScript", "Python", "FastAPI", "MySQL", "Docker"]);
+  for (const document of [page, game]) {
+    const card = document.match(/<article[^>]*data-focus="jupiter-erp"[\s\S]*?<\/article>/)?.[0];
+    assert.ok(card);
+    assert.ok(card.includes(escape(project.description)));
+    assert.ok(card.includes(escape(project.note)));
+    assert.doesNotMatch(card, /<a\b|href=/);
+    if (document === page) assert.match(card, /data-category="systems"/);
+  }
 });
 
 test("profile facts and confidential research boundaries remain in the initial document", () => {
@@ -119,14 +139,14 @@ test("controller wires filter buttons, counts and selected state without depende
   const root = { getElementById: (id) => elements[id] ?? null, querySelectorAll: (selector) => selector === "[data-project-card]" ? projects : selector === "[data-project-filter]" ? buttons : [] };
   initPortfolio(root);
   assert.equal(filters.hidden, false);
-  assert.equal(result.textContent, "5 projects / all work");
+  assert.equal(result.textContent, "6 projects / all work");
   buttons[2].click();
   assert.equal(grid.dataset.filter, "research");
   assert.equal(result.textContent, "1 project / research");
   assert.equal(buttons[2].attributes["aria-pressed"], "true");
   assert.equal(buttons[0].attributes["aria-pressed"], "false");
   buttons[0].click();
-  assert.equal(projects.filter((card) => !card.hidden).length, 5);
+  assert.equal(projects.filter((card) => !card.hidden).length, 6);
 });
 
 test("game fallback contains the complete portfolio with scripts disabled", () => {
