@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createPortfolioUI } from "../src/ui.js";
 import { GITHUB_PROFILE, PANELS, PROJECTS } from "../src/portfolio-data.js";
-import { PANEL_IDS } from "../src/world.js";
+import { PANEL_IDS, PONG_ARCADE } from "../src/world.js";
 import { DANIAL_TOPICS } from "../src/conversations.js";
 
 const page = readFileSync(new URL("../index.html", import.meta.url), "utf8");
@@ -139,6 +139,56 @@ test("mode buttons select one panel and notify consumers", (t) => {
   get("explore-mode-button").fire("click");
   assert.equal(get("quick-mode").hidden, true);
   assert.deepEqual(modes, ["quick", "explore"]);
+});
+
+test("the header opens Pong without starting the district or discovering files", (t) => {
+  const { ui, root, get, click } = fixture(t);
+  const trigger = root.querySelector("[data-open-arcade]");
+  assert.equal(click(trigger).defaultPrevented, true);
+  assert.equal(get("info-dialog").open, true);
+  assert.equal(get("info-dialog").classList.contains("is-arcade"), true);
+  assert.equal(get("dialog-title").textContent, "Classic Pong");
+  assert.ok(get("dialog-content").querySelector(".pong-canvas"));
+  assert.equal(ui.getState().started, false);
+  assert.equal(ui.isPlaying(), false);
+  assert.equal(ui.getVisited().size, 0);
+  get("info-dialog").close();
+  assert.equal(root.activeElement, trigger);
+  assert.equal(get("info-dialog").classList.contains("is-arcade"), false);
+  assert.equal(get("dialog-content").children.length, 0);
+});
+
+test("the gaming desk opens Pong, pauses exploration and restores canvas focus", (t) => {
+  const { ui, root, get } = fixture(t);
+  ui.enterWorld();
+  ui.setNearby(PONG_ARCADE);
+  assert.match(get("interaction-prompt").textContent, /Play classic Pong/);
+  assert.equal(ui.openNearby(), true);
+  const mounted = get("dialog-content").querySelector(".pong-game");
+  ui.openArcade();
+  assert.equal(get("dialog-content").querySelector(".pong-game"), mounted, "duplicate activation does not reset a match");
+  assert.equal(ui.isPlaying(), false);
+  assert.equal(ui.getVisited().size, 0);
+  get("info-dialog").close();
+  assert.equal(ui.isPlaying(), true);
+  assert.equal(root.activeElement, get("game-canvas"));
+});
+
+test("switching between arcade, files and conversation clears the previous presentation", (t) => {
+  const { ui, get, root } = fixture(t);
+  ui.openConversation({ id: "danial", activity: { label: "Coding" } });
+  ui.openArcade();
+  assert.equal(root.body.classList.contains("has-conversation"), false);
+  assert.equal(get("info-dialog").classList.contains("is-conversation"), false);
+  assert.equal(get("info-dialog").getAttribute("lang"), "en");
+  ui.openPanel("command-center");
+  assert.equal(get("info-dialog").classList.contains("is-arcade"), false);
+  assert.equal(get("dialog-content").querySelector(".pong-game"), null);
+  assert.equal(ui.getVisited().size, 1);
+  ui.openArcade();
+  ui.openConversation({ id: "danial", activity: { label: "Coding" } });
+  assert.equal(get("info-dialog").classList.contains("is-arcade"), false);
+  assert.equal(get("info-dialog").classList.contains("is-conversation"), true);
 });
 
 test("enter workspace returns from file mode and focuses the real canvas", (t) => {

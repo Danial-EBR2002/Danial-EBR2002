@@ -8,6 +8,7 @@ import {
   INTERACTABLES,
   INTERACT_REACH,
   PANEL_IDS,
+  PONG_ARCADE,
   PLAYER_SIZE,
   ROOMS,
   SCENERY,
@@ -18,11 +19,14 @@ import {
   WALLS,
   WORLD,
   createPlayerState,
+  actionAt,
+  findNearbyAction,
   findNearbyInteractable,
   stationAt,
   stepPlayer,
 } from "../src/world.js";
 import { PANELS, PROJECTS } from "../src/portfolio-data.js";
+import { createDanial, danialAction } from "../src/danial.js";
 
 function walk(start, direction, frames = 40) {
   let player = start;
@@ -392,6 +396,23 @@ test("the seventh room contains a reachable gaming setup and bed, not extra port
   for (const id of ["gaming-desk", "bedroom-bed"]) {
     assert.ok(inside(SOLID_OBJECTS.find((solid) => solid.id === id), bedroom));
     assert.ok(!INTERACTABLES.some((station) => station.id === id));
+  }
+  assert.equal(PANEL_IDS.length, 6);
+});
+
+test("Pong uses the gaming desk and remains reachable beside awake or sleeping Danial", () => {
+  assert.equal(PONG_ARCADE.footprint, SOLID_OBJECTS.find((solid) => solid.id === "gaming-desk"));
+  assert.equal(PONG_ARCADE.kind, "arcade");
+  assert.equal(PONG_ARCADE.panel, undefined);
+  const target = PONG_ARCADE.target;
+  assert.equal(actionAt(target.x + 15, target.y + 8), PONG_ARCADE);
+  assert.equal(findNearbyAction(createPlayerState(701, 179)), null, "cannot use a desk through the room wall");
+  const positions = explore();
+  for (const hour of [1, 3, 11]) {
+    const npc = danialAction(createDanial(new Date(2026, 0, 15, hour)));
+    assert.ok(positions.some((player) => !overlaps({ ...player, ...PLAYER_SIZE }, npc.target)
+      && ["up", "down", "left", "right"].some((direction) =>
+        findNearbyAction({ ...player, direction }, [npc])?.id === PONG_ARCADE.id)), `arcade reachable at ${hour}:00`);
   }
   assert.equal(PANEL_IDS.length, 6);
 });

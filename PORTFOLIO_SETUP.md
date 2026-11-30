@@ -29,6 +29,12 @@ J opens/closes the journal. Escape closes an open portfolio dialog, returns from
 
 The HUD reports the current room, nearby interactions and six-file discovery progress. Native dialogs preserve Escape dismissal and focus restoration. Research and VM Center stations highlight their specific topics. Reduced motion freezes ambient animation and the avatar’s idle/walk animation without disabling movement.
 
+### Classic Pong
+
+Use the **Pong** button in the header from anywhere, or approach the gaming desk in the upper-right bedroom and press E/Enter or tap Interact. The same local arcade opens in the existing pixel-font dialog. You control the left paddle against a speed-limited computer opponent; the first to seven points wins. Start/Serve launches each ball, Pause/Resume freezes the match, and Restart resets it. Move with W/S or ↑/↓, move the mouse over the court, drag on the court, or hold its on-screen ▲/▼ buttons. Space on the court serves or pauses; Escape or Close exits. Switching tabs or losing window focus pauses the match and requires an explicit resume.
+
+Exploration and Danial’s movement pause while the arcade is open; closing restores the triggering control or world canvas. Reopening starts a new match. Pong does not add a portfolio discovery, contact a server or change Danial’s schedule. Reduced motion suppresses decorative animation while keeping the actual game playable.
+
 ## Content and fallbacks
 
 Public project URLs are preserved. VM Center Inventory remains an internal university tool with no public repository. Undisclosed SDN research stays confidential. Complete project descriptions, technologies and notes are present in the initial HTML, not dependent on an API or script.

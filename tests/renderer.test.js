@@ -5,7 +5,7 @@ import { PALETTE as SPRITE_PALETTE } from "../src/sprite.js";
 import { getEnvironment, NIGHT_ENVIRONMENT } from "../src/environment.js";
 import { createDanial, danialAction } from "../src/danial.js";
 import {
-  CORRIDOR, DOORS, INTERACTABLES, PANEL_IDS, ROOMS, SCENERY, SOLID_OBJECTS, WALLS, WORLD, createPlayerState,
+  CORRIDOR, DOORS, INTERACTABLES, PANEL_IDS, PONG_ARCADE, ROOMS, SCENERY, SOLID_OBJECTS, WALLS, WORLD, createPlayerState,
 } from "../src/world.js";
 
 function recordingContext() {
@@ -447,6 +447,17 @@ test("room service hatches and ambient floor bands stay within their source room
     const furniture = calls.findIndex((call) => call[4] === PALETTE.terracotta);
     assert.ok(calls.indexOf(hatch) < furniture, "floor graphics stay behind props");
   }
+});
+
+test("the Pong desk shows paddles and an arcade interaction frame without a discovery", () => {
+  const desk = PONG_ARCADE.footprint;
+  const normal = render({ reducedMotion: true });
+  for (const dx of [14, 48]) assert.ok(normal.calls.some(([x, , w, h, color]) =>
+    x === desk.x + dx && w === 2 && h === 7 && color === PALETTE.white));
+  const focused = render({ reducedMotion: true, nearby: PONG_ARCADE });
+  assert.ok(focused.calls.some(([x, y, w, h, color]) => x === PONG_ARCADE.target.x - 3
+    && y === PONG_ARCADE.target.y - 3 && w === 6 && h === 1 && color === PALETTE.focus));
+  assert.deepEqual(render({ reducedMotion: true, time: 0 }).calls, render({ reducedMotion: true, time: 500 }).calls);
 });
 
 test("each doorway has a directional floor chevron on its corridor side", () => {

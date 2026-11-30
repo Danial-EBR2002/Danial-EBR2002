@@ -157,6 +157,7 @@ export function bootOffice(root = document) {
     else ui.announce(station.sleeping ? "Danial is sleeping until 07:00. Let him rest and explore the district."
       : station.kind === "npc" ? "Walk up to Danial and press E or tap Interact to talk."
       : station.kind === "seat" ? `Walk closer to the ${station.label.toLowerCase()} to sit down.`
+        : station.kind === "arcade" ? "Walk closer to the gaming desk, or use the Pong button at the top."
         : `Walk up to the ${station.label} to use it, or find its file in the journal.`);
   }
   function onCanvasMove(event) {

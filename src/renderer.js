@@ -1,5 +1,5 @@
 import {
-  BACK_WALL, CORRIDOR, DOORS, INTERACTABLES, PANEL_IDS, PLAYER_SIZE, ROOMS, SCENERY,
+  BACK_WALL, CORRIDOR, DOORS, INTERACTABLES, PANEL_IDS, PLAYER_SIZE, PONG_ARCADE, ROOMS, SCENERY,
   SIGN_ADVANCE, SOLID_OBJECTS, WALLS, WALL_HEIGHT, WORLD,
 } from "./world.js";
 import { HEADS, PALETTE as SPRITE_COLORS, drawPlayerSprite, drawVisitorSprite } from "./sprite.js";
@@ -1335,14 +1335,14 @@ function drawGamingDesk(ctx, s, time) {
   rect(ctx, x, y, w, 13, C.woodLight);
   rect(ctx, x, y + 11, w, 2, C.plum);
   monitor(ctx, x + 8, y - 28, 48, 26, C.ink);
-  // A tiny platform game on the monitor, not another coding terminal.
-  rect(ctx, x + 11, y - 25, 42, 18, "#202b50");
-  rect(ctx, x + 11, y - 10, 42, 3, C.teal);
-  rect(ctx, x + 26, y - 16, 12, 2, C.plum);
-  rect(ctx, x + 44, y - 21, 7, 2, C.coral);
-  const step = Math.floor(time / 350) % 4;
-  rect(ctx, x + 15 + step * 6, y - 14 - (step === 2 ? 4 : 0), 3, 4, C.gold);
-  px(ctx, x + 46, y - 24, C.white);
+  // Attract-mode Pong matches the playable arcade opened at this desk.
+  rect(ctx, x + 11, y - 25, 42, 18, C.ink);
+  for (let dy = -24; dy < -7; dy += 4) rect(ctx, x + 31, y + dy, 1, 2, C.creamDark);
+  const step = Math.floor(time / 180) % 8;
+  const swing = step < 4 ? step : 7 - step;
+  rect(ctx, x + 14, y - 22 + swing, 2, 7, C.white);
+  rect(ctx, x + 48, y - 19 - swing, 2, 7, C.white);
+  rect(ctx, x + 20 + swing * 7, y - 17 + swing, 2, 2, C.white);
   standFor(ctx, x + 8, y - 2, 48);
   for (const dx of [1, w - 8]) {
     rect(ctx, x + dx, y - 10, 7, 16, C.ink);
@@ -1351,6 +1351,7 @@ function drawGamingDesk(ctx, s, time) {
   rect(ctx, x + 18, y + 6, 26, 4, C.ink);
   for (let key = 0; key < 8; key += 1) rect(ctx, x + 20 + key * 3, y + 7, 2, 1, key % 2 ? C.cyan : C.magenta);
   rect(ctx, x + 46, y + 6, 4, 4, C.creamLight);
+  glyphs(ctx, "PONG", x + 20, y + 17, C.creamLight);
   rect(ctx, x + w - 23, y + 16, 14, h - 18, C.ink);
   for (const dy of [20, 29]) {
     frame(ctx, x + w - 20, y + dy, 8, 7, C.plum);
@@ -1647,6 +1648,7 @@ export function renderWorld(ctx, player, nearby, time = 0, reducedMotion = false
   for (const station of INTERACTABLES) {
     drawStationMarker(ctx, station, nearby, time, reducedMotion, visited.has(station.panel));
   }
+  drawStationMarker(ctx, PONG_ARCADE, nearby, time, reducedMotion, false);
   if (nearby?.kind === "seat") {
     if (player.seat) drawFocusFrame(ctx, nearby.target, time, reducedMotion);
     else drawStationMarker(ctx, nearby, nearby, time, reducedMotion, false);

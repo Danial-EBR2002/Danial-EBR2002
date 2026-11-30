@@ -259,6 +259,13 @@ export const INTERACTABLES = Object.freeze([
 // Portfolio files reachable through the map (several stations can share one).
 export const PANEL_IDS = Object.freeze([...new Set(INTERACTABLES.map((station) => station.panel))]);
 
+// The arcade shares the real desk geometry, but is not a portfolio discovery.
+const gamingDesk = SOLID_OBJECTS.find((solid) => solid.id === "gaming-desk");
+export const PONG_ARCADE = Object.freeze({
+  id: gamingDesk.id, kind: "arcade", label: "Pong arcade", actionLabel: "Play classic Pong", accent: "purple",
+  footprint: gamingDesk, target: box([gamingDesk.x, gamingDesk.y - 28, gamingDesk.width, gamingDesk.height + 28]),
+});
+
 export const SPAWN = Object.freeze({ x: 313, y: 179 });
 
 const SAFE_BOUNDS = Object.freeze({ left: 26, top: 30, right: WORLD.width - 26, bottom: WORLD.height - 28 });
@@ -410,6 +417,7 @@ export function findNearbyAction(player, actors = []) {
   // them. The shared score enforces reach, facing and wall occlusion.
   const person = actors.find((actor) => actor.kind === "npc" && Number.isFinite(seatScore(player, actor)));
   if (person) return person;
+  if (Number.isFinite(seatScore(player, PONG_ARCADE))) return PONG_ARCADE;
   const seat = findNearbySeat(player), station = findNearbyInteractable(player);
   if (!seat || !station) return seat ?? station;
   // A tucked-in desk chair remains usable; the rest of the desk is still a file.
@@ -420,7 +428,7 @@ export function findNearbyAction(player, actors = []) {
 
 export function actionAt(x, y, actors = []) {
   const within = ({ target: t }) => x >= t.x && x <= t.x + t.width && y >= t.y && y <= t.y + t.height;
-  return actors.find(within) ?? SEATS.find(within) ?? stationAt(x, y);
+  return actors.find(within) ?? SEATS.find(within) ?? (within(PONG_ARCADE) ? PONG_ARCADE : null) ?? stationAt(x, y);
 }
 
 export function toggleSeat(player, requestedSeat) {

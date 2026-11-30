@@ -182,6 +182,19 @@ test("game HUD and visitor controls have dedicated rows outside the canvas", () 
   assert.match(game, /class="welcome-route"/);
 });
 
+test("Pong has a visible native entry point, scoped responsive styles and checked local modules", () => {
+  const styles = readFileSync(new URL("../office.css", import.meta.url), "utf8");
+  const manifest = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+  assert.match(game, /<button[^>]*data-open-arcade[^>]*aria-haspopup="dialog"[^>]*>Pong<\/button>/);
+  assert.match(styles, /\.pong-canvas\s*\{[^}]*image-rendering:\s*pixelated;[^}]*touch-action:\s*none/);
+  assert.match(styles, /\.pixel-button\.pong-button\s*\{[^}]*min-height:\s*44px/);
+  for (const name of ["pong.js", "pong-ui.js"]) {
+    assert.ok(existsSync(new URL(`../src/${name}`, import.meta.url)));
+    assert.ok(manifest.scripts.check.includes(`node --check src/${name}`));
+  }
+  assert.doesNotMatch(page, /data-open-arcade|pong-canvas/);
+});
+
 test("game dialogs use a locally hosted pixel font without changing the readable portfolio", () => {
   const styles = readFileSync(new URL("../office.css", import.meta.url), "utf8");
   const font = readFileSync(new URL("../assets/fonts/pixelify-sans.ttf", import.meta.url));
