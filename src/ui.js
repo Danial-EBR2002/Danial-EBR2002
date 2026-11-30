@@ -323,19 +323,19 @@ export function createPortfolioUI(onModeChange = () => {}, onWorldInteract = () 
     dialog?.classList.remove("is-arcade");
   }
 
-  function openArcade(trigger = document.activeElement) {
-    if (!dialog || !title || !content) return false;
+  function openArcade() {
+    if (!started || paused || activeMode !== "explore" || !dialog || !title || !content) return false;
     if (dialog.open && dialog.classList.contains("is-arcade")) return true;
     stopArcade();
-    lastTrigger = trigger instanceof HTMLElement ? trigger : canvas;
+    lastTrigger = canvas;
     dialog.classList.remove("is-conversation");
     document.body.classList.remove("has-conversation");
     resetDialoguePresentation();
     title.textContent = "Classic Pong";
-    if (kicker) kicker.textContent = "LOCAL ARCADE / PLAYER VS COMPUTER";
+    if (kicker) kicker.textContent = "BEDROOM PC / PLAYER VS COMPUTER";
     const system = document.querySelector("[data-dialog-system-label]");
-    if (system) system.textContent = "CONSOLE / 01";
-    document.querySelector("[data-close-dialog]")?.setAttribute("aria-label", "Close Pong arcade");
+    if (system) system.textContent = "BEDROOM / GAMING";
+    document.querySelector("[data-close-dialog]")?.setAttribute("aria-label", "Leave bedroom PC");
     dialog.classList.add("is-arcade");
     document.body.classList.add("has-open-file");
     content.replaceChildren();
@@ -344,7 +344,7 @@ export function createPortfolioUI(onModeChange = () => {}, onWorldInteract = () 
     } else dialog.setAttribute("open", "");
     disposeArcade = mountPong(content);
     dialog.scrollTop = 0;
-    setStatus("Pong arcade open. Play against the computer; closing returns you to the district.");
+    setStatus("Playing Pong on the bedroom PC. Closing returns you to the same spot beside the desk.");
     return true;
   }
 
@@ -370,7 +370,7 @@ export function createPortfolioUI(onModeChange = () => {}, onWorldInteract = () 
       return false;
     }
     if (nearbyStation.kind === "seat" || nearbyStation.kind === "npc") return onWorldInteract(nearbyStation);
-    if (nearbyStation.kind === "arcade") return openArcade(canvas);
+    if (nearbyStation.kind === "arcade") return openArcade();
     return openPanel(nearbyStation.panel, document.activeElement, nearbyStation.focus);
   }
 
@@ -399,11 +399,6 @@ export function createPortfolioUI(onModeChange = () => {}, onWorldInteract = () 
   }
   document.addEventListener("click", (event) => {
     if (!(event.target instanceof Element)) return;
-    const arcadeTrigger = event.target.closest("[data-open-arcade]");
-    if (arcadeTrigger) {
-      if (openArcade(arcadeTrigger)) event.preventDefault();
-      return;
-    }
     const enterTrigger = event.target.closest("[data-enter-world]");
     if (enterTrigger) {
       event.preventDefault();
@@ -501,7 +496,6 @@ export function createPortfolioUI(onModeChange = () => {}, onWorldInteract = () 
     getState: () => ({ started, paused, mode: activeMode }),
     openNearby,
     openPanel,
-    openArcade,
     openConversation,
     setDanial,
     setMode,

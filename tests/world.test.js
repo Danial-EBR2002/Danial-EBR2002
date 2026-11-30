@@ -403,6 +403,8 @@ test("the seventh room contains a reachable gaming setup and bed, not extra port
 test("Pong uses the gaming desk and remains reachable beside awake or sleeping Danial", () => {
   assert.equal(PONG_ARCADE.footprint, SOLID_OBJECTS.find((solid) => solid.id === "gaming-desk"));
   assert.equal(PONG_ARCADE.kind, "arcade");
+  assert.equal(PONG_ARCADE.label, "Bedroom PC");
+  assert.equal(PONG_ARCADE.actionLabel, "Play Pong on PC");
   assert.equal(PONG_ARCADE.panel, undefined);
   const target = PONG_ARCADE.target;
   assert.equal(actionAt(target.x + 15, target.y + 8), PONG_ARCADE);

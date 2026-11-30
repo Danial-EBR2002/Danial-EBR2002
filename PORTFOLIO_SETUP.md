@@ -31,9 +31,9 @@ The HUD reports the current room, nearby interactions and six-file discovery pro
 
 ### Classic Pong
 
-Use the **Pong** button in the header from anywhere, or approach the gaming desk in the upper-right bedroom and press E/Enter or tap Interact. The same local arcade opens in the existing pixel-font dialog. You control the left paddle against a speed-limited computer opponent; the first to seven points wins. Start/Serve launches each ball, Pause/Resume freezes the match, and Restart resets it. Move with W/S or ↑/↓, move the mouse over the court, drag on the court, or hold its on-screen ▲/▼ buttons. Space on the court serves or pauses; Escape or Close exits. Switching tabs or losing window focus pauses the match and requires an explicit resume.
+Pong is played only on the **bedroom PC**. Enter the district, walk right along the hallway and up through the last doorway into the upper-right bedroom, then approach the computer to the left of the bed. When **Play Pong on PC** appears, press E/Enter, tap Interact, or click/tap the nearby PC. There is no header or journal shortcut. The PC opens an enlarged pixel-font game window. You control the left paddle against a speed-limited computer opponent; the first to seven points wins. Start/Serve launches each ball, Pause/Resume freezes the match, and Restart resets it. Move with W/S or ↑/↓, move the mouse over the court, drag on the court, or hold its on-screen ▲/▼ buttons. Space on the court serves or pauses; Escape or Close exits. Switching tabs or losing window focus pauses the match and requires an explicit resume.
 
-Exploration and Danial’s movement pause while the arcade is open; closing restores the triggering control or world canvas. Reopening starts a new match. Pong does not add a portfolio discovery, contact a server or change Danial’s schedule. Reduced motion suppresses decorative animation while keeping the actual game playable.
+Exploration and Danial’s movement pause while the arcade is open; closing restores focus to the world canvas at the same position beside the PC. Reopening starts a new match. Pong does not add a portfolio discovery, contact a server or change Danial’s schedule. Reduced motion suppresses decorative animation while keeping the actual game playable.
 
 ## Content and fallbacks
 

@@ -262,7 +262,7 @@ export const PANEL_IDS = Object.freeze([...new Set(INTERACTABLES.map((station) =
 // The arcade shares the real desk geometry, but is not a portfolio discovery.
 const gamingDesk = SOLID_OBJECTS.find((solid) => solid.id === "gaming-desk");
 export const PONG_ARCADE = Object.freeze({
-  id: gamingDesk.id, kind: "arcade", label: "Pong arcade", actionLabel: "Play classic Pong", accent: "purple",
+  id: gamingDesk.id, kind: "arcade", label: "Bedroom PC", actionLabel: "Play Pong on PC", accent: "purple",
   footprint: gamingDesk, target: box([gamingDesk.x, gamingDesk.y - 28, gamingDesk.width, gamingDesk.height + 28]),
 });
 
